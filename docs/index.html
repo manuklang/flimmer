@@ -14,7 +14,7 @@
 <body>
 <header>
   <a class="marke" href="#"><img src="bilder/symbol.png" alt="" width="36" height="36">Flimmer</a>
-  <nav><a href="#installieren">Installieren</a></nav>
+  <nav><a href="#datenblatt">Datenblatt</a><a href="#installieren">Installieren</a></nav>
   <a href="https://github.com/manuklang/flimmer">Quellcode</a>
 </header>
 <main>
@@ -72,6 +72,87 @@
       <p>Flimmer sendet DMX über Art-Net oder einen USB-Adapter. Es gibt Profile für PAR, Dimmer und Moving Head; andere Geräte belegst du Kanal für Kanal.</p>
     </div>
     <img src="bilder/licht.jpg" alt="Lichtsteuerung: Geräteliste, Lampenvorschau und vier Gruppen" width="1080" height="708" loading="lazy">
+  </section>
+  <section class="blatt" id="datenblatt">
+    <h2>Datenblatt</h2>
+    <table>
+      <caption>Was hineingeht und was herauskommt</caption>
+      <thead><tr><th scope="col">Anschluss</th><th scope="col">Rein</th><th scope="col">Raus</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Videos und Bilder</th><td><span class="ja">rein</span></td><td></td></tr>
+        <tr><th scope="row">Syphon</th><td><span class="ja">rein</span></td><td><span class="ja">raus</span></td></tr>
+        <tr><th scope="row">NDI®</th><td><span class="ja">rein</span></td><td><span class="ja">raus</span></td></tr>
+        <tr><th scope="row">Beamer, LED-Prozessor, zweiter Bildschirm</th><td></td><td><span class="ja">raus</span></td></tr>
+        <tr><th scope="row">RTMP und RTMPS (Livestream)</th><td></td><td><span class="ja">raus</span></td></tr>
+        <tr><th scope="row">Audioeingang (für den Stream)</th><td><span class="ja">rein</span></td><td></td></tr>
+        <tr><th scope="row">DMX über Art-Net</th><td></td><td><span class="ja">raus</span></td></tr>
+        <tr><th scope="row">DMX über USB-Adapter</th><td></td><td><span class="ja">raus</span></td></tr>
+      </tbody>
+    </table>
+    <div class="werte">
+      <h3>Mischen</h3>
+      <dl>
+        <div><dt>32</dt><dd>Clip-Felder: 4 Ebenen mit je 8 Plätzen, dazu eine Mediathek ohne feste Grenze</dd></div>
+        <div><dt>7</dt><dd>Live-Effekte: Rauch, Feuer, Wasser, Blasen, Matrix-Regen, Tunnel, Text. Den Rauch malst du mit der Maus</dd></div>
+        <div><dt>7</dt><dd>Farbpaletten: Neon, Feuer, Ozean, Grün, Magenta, Gold, Weiß</dd></div>
+        <div><dt>5</dt><dd>Textstile: LED, Neon, Titel, Welle, Glitch</dd></div>
+        <div><dt>6</dt><dd>Bewegungen für Bilder und Videos: Puls, Schweben, Drehen 2D, Drehen 3D, Abprallen, Glitch</dd></div>
+        <div><dt>11</dt><dd>Mischmodi: Normal, Addieren, Multiplizieren, Negativ multiplizieren, Überlagern, Abdunkeln, Aufhellen, Differenz, Ausschluss, Weiches Licht, Subtrahieren</dd></div>
+        <div><dt>3</dt><dd>Effekte je Ebene: Neon, Glitch und Strobo mit ½, 1, 2 oder 4 Blitzen je Taktschlag</dd></div>
+        <div><dt>20–400</dt><dd>BPM, eingetippt oder über „Tap“ mitgeklopft</dd></div>
+        <div><dt>0–3</dt><dd>faches Tempo je Clip, dazu Größe, Lautstärke und Bild füllen</dd></div>
+        <div><dt>60</dt><dd>Bilder je Sekunde in 720p oder 1080p. Vorschau und Livebild getrennt, A/B-Regler, Blackout</dd></div>
+      </dl>
+    </div>
+    <div class="werte">
+      <h3>LED-Wand und Projektion</h3>
+      <dl>
+        <div><dt>13</dt><dd>Pixelabstände von P1.25 bis P10, das Modulmaß ist frei einstellbar</dd></div>
+        <div><dt>4096</dt><dd>Module höchstens, als Raster von bis zu 64 × 64</dd></div>
+        <div><dt>8</dt><dd>Kabelwege: Start in jeder der 4 Ecken, reihen- oder spaltenweise. Plan als PNG sichern</dd></div>
+        <div><dt>650.000</dt><dd>Pixel je Datenport als Richtwert, änderbar. Flimmer teilt die Ketten danach ein</dd></div>
+        <div><dt>80 %</dt><dd>der Sicherung werden je Stromkreis verplant, gerechnet mit 230 V</dd></div>
+        <div><dt>4</dt><dd>Signalgrößen: 1920 × 1080, 1920 × 1200, 2560 × 1440, 3840 × 2160</dd></div>
+        <div><dt>4</dt><dd>Ecken je Schnitt frei verziehbar, mit Maus oder auf den Pixel genau. So viele Schnitte, wie du brauchst</dd></div>
+        <div><dt>4</dt><dd>Drehungen je Schnitt: 0°, 90°, 180° und 270°, mit eigenem Bildausschnitt</dd></div>
+        <div><dt>1</dt><dd>Testbild mit Modulnummern, Farben und Kreis, passend zu Aufteilung und Ecken</dd></div>
+      </dl>
+    </div>
+    <div class="werte">
+      <h3>Senden und empfangen</h3>
+      <dl>
+        <div><dt>NDI®</dt><dd>Livebild mit bis zu 60 Bildern je Sekunde an Geräte im Netzwerk, und NDI-Quellen als Clip herein. Braucht die kostenlose NDI-Laufzeit</dd></div>
+        <div><dt>Syphon</dt><dd>Livebild an Programme auf demselben Mac, etwa OBS, Resolume oder MadMapper, und deren Bild als Clip herein. Eingebaut</dd></div>
+        <div><dt>RTMP</dt><dd>und RTMPS direkt aus Flimmer: YouTube, Twitch, Facebook oder ein eigener Server</dd></div>
+        <div><dt>2500–9000</dt><dd>kbit/s in 4 Stufen, H.264 mit 30 Bildern je Sekunde</dd></div>
+        <div><dt>48 kHz</dt><dd>Stereoton als AAC vom Audioeingang des Macs, oder stumm</dd></div>
+        <div><dt>3 s</dt><dd>bis zum neuen Versuch, wenn die Verbindung abreißt. Ist die Leitung zu langsam, fallen einzelne Bilder aus</dd></div>
+        <div><dt>3 Wege</dt><dd>gleichzeitig, auch ohne angeschlossenen Ausgabe-Bildschirm. Der Streamschlüssel liegt im Schlüsselbund</dd></div>
+      </dl>
+    </div>
+    <div class="werte">
+      <h3>Licht</h3>
+      <dl>
+        <div><dt>512</dt><dd>DMX-Kanäle je Universum, bei Art-Net in den Universen 0 bis 32767</dd></div>
+        <div><dt>40</dt><dd>Aktualisierungen je Sekunde, beim Beenden gehen die Lampen aus</dd></div>
+        <div><dt>2</dt><dd>Wege: Art-Net übers Netzwerk oder USB-Adapter (DMX USB Pro und Open DMX, je Adapter ein Universum)</dd></div>
+        <div><dt>6</dt><dd>Geräteprofile: vier PAR-Arten, Dimmer und Moving Head</dd></div>
+        <div><dt>14</dt><dd>Kanalfunktionen zum freien Belegen, von Dimmer und Farben über UV und Strobo bis Pan und Tilt</dd></div>
+        <div><dt>4</dt><dd>Gruppen mit eigener Farbe, Helligkeit, Tempo und Strobo, dazu ein Master und „Licht aus“</dd></div>
+        <div><dt>6</dt><dd>Abläufe: Feste Farbe, Livebild, Regenbogen, Lauflicht, Wechsel, Puls</dd></div>
+        <div><dt>3</dt><dd>Bewegungen für Moving Heads: Kreis, Acht, Schwenk</dd></div>
+      </dl>
+    </div>
+    <div class="werte">
+      <h3>Dateien und Bedienung</h3>
+      <dl>
+        <div><dt>3</dt><dd>Videoformate: MOV, MP4, M4V mit H.264, HEVC oder ProRes</dd></div>
+        <div><dt>7</dt><dd>Bildformate: PNG, JPG, HEIC, TIFF, GIF (Standbild), BMP, WebP</dd></div>
+        <div><dt>8</dt><dd>Tasten ⌘1 bis ⌘8 starten ganze Spalten, dazu Tasten für Live, Blackout, Licht aus, Takt und Ausgabe</dd></div>
+        <div><dt>1</dt><dd>Projektdatei für alles: Clips, Wand, Schnitte und Licht. Der Stand wird laufend gesichert</dd></div>
+        <div><dt>macOS 13</dt><dd>oder neuer, auf Apple Silicon und Intel. Deutsch, kostenlos, offener Quellcode</dd></div>
+      </dl>
+    </div>
   </section>
   <section class="start" id="installieren">
     <div>

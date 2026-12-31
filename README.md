@@ -14,6 +14,83 @@ Läuft ab macOS 13 auf Apple Silicon und Intel.
 2. Flimmer starten. Der Mac meldet, dass er die App nicht überprüfen kann: „Fertig“ drücken.
 3. Unter *Systemeinstellungen > Datenschutz & Sicherheit* bei Flimmer „Dennoch öffnen“ drücken (nur beim ersten Mal).
 
+## Alles, was Flimmer kann
+
+| Anschluss | rein | raus |
+|---|:-:|:-:|
+| Videos und Bilder | ● |  |
+| Syphon | ● | ● |
+| NDI® | ● | ● |
+| Beamer, LED-Prozessor, zweiter Bildschirm |  | ● |
+| RTMP und RTMPS (Livestream) |  | ● |
+| Audioeingang (für den Stream) | ● |  |
+| DMX über Art-Net |  | ● |
+| DMX über USB-Adapter |  | ● |
+
+### Mischen
+
+| | |
+|--:|---|
+| **32** | Clip-Felder: 4 Ebenen mit je 8 Plätzen, dazu eine Mediathek ohne feste Grenze |
+| **7** | Live-Effekte: Rauch, Feuer, Wasser, Blasen, Matrix-Regen, Tunnel, Text. Den Rauch malst du mit der Maus |
+| **7** | Farbpaletten: Neon, Feuer, Ozean, Grün, Magenta, Gold, Weiß |
+| **5** | Textstile: LED, Neon, Titel, Welle, Glitch |
+| **6** | Bewegungen für Bilder und Videos: Puls, Schweben, Drehen 2D, Drehen 3D, Abprallen, Glitch |
+| **11** | Mischmodi: Normal, Addieren, Multiplizieren, Negativ multiplizieren, Überlagern, Abdunkeln, Aufhellen, Differenz, Ausschluss, Weiches Licht, Subtrahieren |
+| **3** | Effekte je Ebene: Neon, Glitch und Strobo mit ½, 1, 2 oder 4 Blitzen je Taktschlag |
+| **20–400** | BPM, eingetippt oder über „Tap“ mitgeklopft |
+| **0–3** | faches Tempo je Clip, dazu Größe, Lautstärke und Bild füllen |
+| **60** | Bilder je Sekunde in 720p oder 1080p. Vorschau und Livebild getrennt, A/B-Regler, Blackout |
+
+### LED-Wand und Projektion
+
+| | |
+|--:|---|
+| **13** | Pixelabstände von P1.25 bis P10, das Modulmaß ist frei einstellbar |
+| **4096** | Module höchstens, als Raster von bis zu 64 × 64 |
+| **8** | Kabelwege: Start in jeder der 4 Ecken, reihen- oder spaltenweise. Plan als PNG sichern |
+| **650.000** | Pixel je Datenport als Richtwert, änderbar. Flimmer teilt die Ketten danach ein |
+| **80 %** | der Sicherung werden je Stromkreis verplant, gerechnet mit 230 V |
+| **4** | Signalgrößen: 1920 × 1080, 1920 × 1200, 2560 × 1440, 3840 × 2160 |
+| **4** | Ecken je Schnitt frei verziehbar, mit Maus oder auf den Pixel genau. So viele Schnitte, wie du brauchst |
+| **4** | Drehungen je Schnitt: 0°, 90°, 180° und 270°, mit eigenem Bildausschnitt |
+| **1** | Testbild mit Modulnummern, Farben und Kreis, passend zu Aufteilung und Ecken |
+
+### Senden und empfangen
+
+| | |
+|--:|---|
+| **NDI®** | Livebild mit bis zu 60 Bildern je Sekunde an Geräte im Netzwerk, und NDI-Quellen als Clip herein. Braucht die kostenlose NDI-Laufzeit |
+| **Syphon** | Livebild an Programme auf demselben Mac, etwa OBS, Resolume oder MadMapper, und deren Bild als Clip herein. Eingebaut |
+| **RTMP** | und RTMPS direkt aus Flimmer: YouTube, Twitch, Facebook oder ein eigener Server |
+| **2500–9000** | kbit/s in 4 Stufen, H.264 mit 30 Bildern je Sekunde |
+| **48 kHz** | Stereoton als AAC vom Audioeingang des Macs, oder stumm |
+| **3 s** | bis zum neuen Versuch, wenn die Verbindung abreißt. Ist die Leitung zu langsam, fallen einzelne Bilder aus |
+| **3 Wege** | gleichzeitig, auch ohne angeschlossenen Ausgabe-Bildschirm. Der Streamschlüssel liegt im Schlüsselbund |
+
+### Licht
+
+| | |
+|--:|---|
+| **512** | DMX-Kanäle je Universum, bei Art-Net in den Universen 0 bis 32767 |
+| **40** | Aktualisierungen je Sekunde, beim Beenden gehen die Lampen aus |
+| **2** | Wege: Art-Net übers Netzwerk oder USB-Adapter (DMX USB Pro und Open DMX, je Adapter ein Universum) |
+| **6** | Geräteprofile: vier PAR-Arten, Dimmer und Moving Head |
+| **14** | Kanalfunktionen zum freien Belegen, von Dimmer und Farben über UV und Strobo bis Pan und Tilt |
+| **4** | Gruppen mit eigener Farbe, Helligkeit, Tempo und Strobo, dazu ein Master und „Licht aus“ |
+| **6** | Abläufe: Feste Farbe, Livebild, Regenbogen, Lauflicht, Wechsel, Puls |
+| **3** | Bewegungen für Moving Heads: Kreis, Acht, Schwenk |
+
+### Dateien und Bedienung
+
+| | |
+|--:|---|
+| **3** | Videoformate: MOV, MP4, M4V mit H.264, HEVC oder ProRes |
+| **7** | Bildformate: PNG, JPG, HEIC, TIFF, GIF (Standbild), BMP, WebP |
+| **8** | Tasten ⌘1 bis ⌘8 starten ganze Spalten, dazu Tasten für Live, Blackout, Licht aus, Takt und Ausgabe |
+| **1** | Projektdatei für alles: Clips, Wand, Schnitte und Licht. Der Stand wird laufend gesichert |
+| **macOS 13** | oder neuer, auf Apple Silicon und Intel. Deutsch, kostenlos, offener Quellcode |
+
 ## Selbst bauen
 
 Einmalig die Command Line Tools installieren (`xcode-select --install`), dann:
@@ -92,8 +169,6 @@ Universen zählen ab 0, wie bei Art-Net üblich; manche Geräte zählen ab 1.
 
 Projekte sichern als `.flimmer`. Darin stehen nur die Dateipfade: Verschobene Medien ordnest du mit „Datei suchen“ neu zu.
 Der aktuelle Stand wird zusätzlich laufend gesichert und beim nächsten Start wiederhergestellt.
-
-**Formate:** Videos MOV, MP4, M4V (H.264, HEVC, ProRes), Bilder PNG, JPG, HEIC, TIFF, GIF (Standbild), BMP, WebP.
 
 **Achtung:** Strobo kann epileptische Anfälle auslösen.
 
