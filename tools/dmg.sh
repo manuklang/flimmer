@@ -2,8 +2,8 @@
 # Packt build/Flimmer.app in build/Flimmer.dmg und prüft das Ergebnis. Vorher ./build.sh ausführen.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-D=build/dmg; rm -rf "$D" build/Flimmer.dmg; mkdir -p "$D"
-ditto build/Flimmer.app "$D/Flimmer.app"
+rm -f build/Flimmer.dmg; D=$(mktemp -d)     # nicht im Projekt: In „Dokumente“ hängt macOS Angaben an, die die Signatur stören
+ditto --norsrc --noextattr build/Flimmer.app "$D/Flimmer.app"
 ln -s /Applications "$D/Programme"
 cat > "$D/Zuerst lesen.txt" <<'T'
 Flimmer installieren
@@ -19,7 +19,7 @@ rm -rf "$D"
 M=$(mktemp -d); hdiutil attach build/Flimmer.dmg -nobrowse -readonly -mountpoint "$M" >/dev/null
 trap 'hdiutil detach "$M" -force >/dev/null' EXIT
 codesign --verify --deep --strict "$M/Flimmer.app"
-lipo "$M/Flimmer.app/Contents/MacOS/Flimmer" -verify_arch arm64 x86_64
+A=$(lipo -archs "$M/Flimmer.app/Contents/MacOS/Flimmer"); [[ $A == *arm64* && $A == *x86_64* ]]
 [ "$(readlink "$M/Programme")" = /Applications ]
 "$M/Flimmer.app/Contents/MacOS/Flimmer" --icon /tmp/dmg-icon.png     # startet auch aus dem Abbild
 echo "Fertig: build/Flimmer.dmg ($(du -h build/Flimmer.dmg | cut -f1 | tr -d ' '))"
