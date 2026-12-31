@@ -428,7 +428,7 @@ enum SelfTest {
         check(at(20, 60, [0, 0, 0]) && at(620, 60, [0, 0, 0]) && at(320, 20, [0, 0, 0]) && at(200, 60, [1, 0, 0]) && at(440, 60, [0, 1, 0]) && at(20, 350, [0, 0, 1]) && at(620, 350, [1, 1, 1]),
               "Vier Ecken: Bild liegt im Viereck")
         // Bei einer schrägen Fläche liegt die Bildmitte im Schnittpunkt der Diagonalen: y = 40 + 320 / 3
-        check(at(300, 138, [1, 0, 0]) && at(300, 156, [0, 0, 1]), "Vier Ecken: Perspektive statt bloßem Stauchen")
+        check(at(300, 130, [1, 0, 0]) && at(300, 165, [0, 0, 1]) && abs(pixel(bp, 640, 300, 146)[0] - 0.5) < 0.15, "Vier Ecken: Perspektive statt bloßem Stauchen")
         warp.slices[0].corners = [Offset(), Offset(), Offset(), Offset()]
         gpu.place({ bend2 = q.queue.makeCommandBuffer()!; return bend2 }(), bent, q.live, warp.placement(width: 640, height: 360))
         bend2.commit()

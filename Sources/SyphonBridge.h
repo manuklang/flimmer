@@ -8,7 +8,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (nullable instancetype)initWithName:(NSString *)name device:(id<MTLDevice>)device;
 @property (readonly) BOOL hasClients;
 /// Fläche zum Hineinzeichnen; danach `publish`, sobald die GPU fertig ist
-- (nullable id<MTLTexture>)surfaceWithWidth:(NSUInteger)width height:(NSUInteger)height NS_SWIFT_NAME(surface(width:height:));
+- (nullable id<MTLTexture>)surfaceWithWidth:(NSInteger)width height:(NSInteger)height NS_SWIFT_NAME(surface(width:height:));
 - (void)publish;
 - (void)stop;
 @end

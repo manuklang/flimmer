@@ -20,7 +20,7 @@
 
 - (BOOL)hasClients { return _server.hasClients; }
 
-- (nullable id<MTLTexture>)surfaceWithWidth:(NSUInteger)width height:(NSUInteger)height {
+- (nullable id<MTLTexture>)surfaceWithWidth:(NSInteger)width height:(NSInteger)height {
     @synchronized (self) {
         if (_surface.width != width || _surface.height != height) {
             _surface = nil;
