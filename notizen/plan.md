@@ -23,3 +23,13 @@ Bildschirm abgezogen
 - [x] Selbsttest: Ketten, Aufteilung, pixelgenaue Lage, Drehung, DMX-Werte, Paket, Versand, Lampen aus beim Beenden
 
 **Noch an echter Technik prüfen:** LED-Prozessor · Art-Net-Adapter · zweiter Bildschirm
+
+## Stufe 3: Senden, vier Ecken, USB
+
+- [x] `LiveOutputs.swift`: Livebild an Syphon, NDI und Stream · `SendView.swift`
+- [x] `Stream.swift`: RTMP, H.264, AAC · `NDI.swift` · `Syphon.swift`, `SyphonBridge.m`, `Vendor/Syphon`
+- [x] `Wall.swift`: Eck-Versätze, Homographie · Griffe in `WallView.swift`
+- [x] `USBDMX.swift`: DMX USB Pro und Open DMX
+- [x] Tests: ffmpeg als Server, NDI und Syphon senden und empfangen, USB über einen Pseudo-Anschluss
+
+**Noch an echter Technik prüfen:** USB-Adapter beider Bauarten · YouTube, Twitch, Facebook · Mikrofon · NDI zwischen zwei Rechnern

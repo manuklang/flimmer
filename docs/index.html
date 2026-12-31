@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Flimmer: VJ-App für den Mac</title>
-<meta name="description" content="Videos und Live-Effekte mischen, LED-Wand planen, Scheinwerfer über Art-Net steuern. Kostenlos für macOS 13 und neuer.">
+<meta name="description" content="Videos und Live-Effekte mischen, LED-Wand planen, live streamen, Scheinwerfer steuern. Mit Syphon und NDI. Kostenlos für macOS 13 und neuer.">
 <meta property="og:title" content="Flimmer: VJ-App für den Mac">
 <meta property="og:image" content="https://manuklang.github.io/flimmer/bilder/mischen.jpg">
 <link rel="icon" href="bilder/symbol.png">
@@ -21,7 +21,7 @@
   <section class="auftakt">
     <h1>Bild, <span>LED-Wand</span> und Licht aus einem Mac</h1>
     <div>
-      <p>Mit Flimmer mischst du Videos und Live-Effekte, planst deine LED-Wand und färbst die Scheinwerfer passend zum Bild.</p>
+      <p>Mit Flimmer mischst du Videos und Live-Effekte, planst deine LED-Wand, streamst ins Netz und färbst die Scheinwerfer passend zum Bild.</p>
       <a class="laden" href="https://github.com/manuklang/flimmer/releases/latest/download/Flimmer.dmg">Flimmer für Mac laden</a>
       <p class="klein">Kostenlos, ab macOS 13, Apple Silicon und Intel</p>
     </div>
@@ -49,11 +49,27 @@
     </div>
     <img src="bilder/wand.jpg" alt="LED-Planer: zwölf mal zwei Module mit farbigen Datenketten" width="1080" height="708" loading="lazy">
   </section>
+  <section class="teil" id="projektion">
+    <div class="text">
+      <h2>Der Beamer darf schief stehen</h2>
+      <p>Zieh die vier Ecken des Bilds mit der Maus auf die Ecken der Leinwand. Flimmer rechnet die Perspektive um, damit Kreise rund und Linien gerade bleiben.</p>
+      <p>Mehrere Flächen bekommen je einen eigenen Schnitt, mit eigenem Bildausschnitt, eigener Drehung und eigenen Ecken.</p>
+    </div>
+    <img src="bilder/ecken.jpg" alt="Testbild mit verzogenen Ecken und vier Griffen zum Ziehen" width="1080" height="708" loading="lazy">
+  </section>
+  <section class="teil" id="senden">
+    <div class="text">
+      <h2>Ein Bild, das überall ankommt</h2>
+      <p>Streame direkt zu YouTube, Twitch oder Facebook, mit Ton vom Audioeingang. Reißt die Verbindung ab, verbindet sich Flimmer von selbst neu.</p>
+      <p>Über Syphon geht das Livebild an OBS, Resolume oder MadMapper auf demselben Mac, über NDI® an Geräte im Netzwerk. Umgekehrt holst du deren Bild als Clip ins Raster.</p>
+    </div>
+    <img src="bilder/senden.jpg" alt="Bereich Senden: großes Livebild, daneben Livestream, Syphon und NDI" width="1080" height="708" loading="lazy">
+  </section>
   <section class="teil" id="licht">
     <div class="text">
       <h2>Die Scheinwerfer sehen dein Video</h2>
       <p>Im Ablauf „Livebild“ übernehmen die Lampen die Farben des Videos von links nach rechts. Dazu kommen Regenbogen, Lauflicht, Wechsel und Puls im Takt.</p>
-      <p>Flimmer sendet DMX über Art-Net. Es gibt Profile für PAR, Dimmer und Moving Head; andere Geräte belegst du Kanal für Kanal.</p>
+      <p>Flimmer sendet DMX über Art-Net oder einen USB-Adapter. Es gibt Profile für PAR, Dimmer und Moving Head; andere Geräte belegst du Kanal für Kanal.</p>
     </div>
     <img src="bilder/licht.jpg" alt="Lichtsteuerung: Geräteliste, Lampenvorschau und vier Gruppen" width="1080" height="708" loading="lazy">
   </section>
@@ -72,12 +88,12 @@
   <section class="offen">
     <div>
       <h2>Vor der ersten Show</h2>
-      <p>Flimmer ist neu und noch nicht mit echter LED-Wand und echtem Art-Net-Adapter erprobt. Teste deinen Aufbau vorher. Der Stromplan ersetzt keine Prüfung durch eine Elektrofachkraft.</p>
+      <p>Flimmer ist neu und noch nicht mit echter LED-Wand, echten DMX-Adaptern und den Streamingdiensten selbst erprobt. Teste deinen Aufbau vorher. Der Stromplan ersetzt keine Prüfung durch eine Elektrofachkraft.</p>
       <p>Strobo kann epileptische Anfälle auslösen. Warne dein Publikum.</p>
     </div>
     <div>
-      <h2>Das kann Flimmer noch nicht</h2>
-      <p>NDI, RTMP-Streaming und Vier-Ecken-Perspektive fehlen. USB-DMX-Adapter ohne Art-Net funktionieren nicht.</p>
+      <h2>Was du dazu brauchst</h2>
+      <p>Für NDI installierst du einmalig die kostenlose <a href="https://ndi.link/NDIRedistV6Apple">NDI-Laufzeit</a>. Syphon ist eingebaut. USB-DMX läuft mit Adaptern nach „DMX USB Pro“ und mit einfachen FTDI-Kabeln, je Adapter ein Universum.</p>
     </div>
   </section>
 </main>
@@ -85,6 +101,7 @@
   <a href="https://github.com/manuklang/flimmer">Quellcode auf GitHub</a>
   <a href="https://github.com/manuklang/flimmer/blob/main/LICENSE">MIT-Lizenz</a>
   <a href="https://github.com/manuklang/flimmer/issues">Fehler melden</a>
+  <span>NDI® ist eine eingetragene Marke der Vizrt NDI AB, <a href="https://ndi.video">ndi.video</a></span>
 </footer>
 </body>
 </html>

@@ -1,7 +1,7 @@
 # Flimmer
 
-VJ-App für den Mac: Videos und Bilder mischen, Live-Visuals erzeugen, auf Beamer oder LED-Wand ausgeben und das Licht
-dazu über Art-Net steuern.
+VJ-App für den Mac: Videos und Bilder mischen, Live-Visuals erzeugen, auf Beamer oder LED-Wand ausgeben, live streamen
+und das Licht dazu über Art-Net oder USB steuern.
 Läuft ab macOS 13 auf Apple Silicon und Intel.
 
 ![Effekte](docs/flimmer-effekte.jpg)
@@ -47,15 +47,37 @@ open build/Flimmer.app
 Jeder Port und jeder Stromkreis versorgt ein Rechteck aus Modulen. Richtwerte: 650.000 Pixel je Gigabit-Port
 (8 Bit, 60 Hz) und 80 % der Sicherung bei 230 V. Der Plan ersetzt keine Prüfung durch eine Elektrofachkraft.
 
-## Licht (DMX über Art-Net)
+## Schräge Projektion ausgleichen
+
+1. Unter **LED-Wand** rechts bei „Schnitte“ auf „+“ drücken. Der erste Schnitt füllt das ganze Signal.
+2. „Ecken verziehen“ einschalten und die vier Griffe an die Ecken der Leinwand ziehen. Für feine Schritte die Zahlen daneben benutzen.
+3. „Testbild ausgeben“ hilft beim Ausrichten: Es wird genauso verzogen wie das Livebild.
+
+Für LED-Wände die Ecken gerade lassen, sonst ist das Bild nicht mehr pixelgenau.
+
+## Senden und empfangen
+
+Unter **Senden** gibst du das Livebild weiter. Alle Wege laufen gleichzeitig und ohne Ausgabe-Bildschirm.
+
+- **Livestream:** YouTube, Twitch, Facebook oder eigener RTMP-Server. Streamschlüssel eintragen, „Stream starten“.
+  Ton kommt vom Audioeingang des Macs, sonst ist der Stream stumm. Reißt die Verbindung ab, verbindet Flimmer neu.
+- **[Syphon](https://syphon.info):** für andere Programme auf demselben Mac, etwa OBS, Resolume oder MadMapper.
+- **NDI®:** für Geräte im Netzwerk. Dafür einmalig die kostenlose [NDI-Laufzeit](https://ndi.link/NDIRedistV6Apple) installieren.
+
+In die andere Richtung geht es auch: „Syphon oder NDI…“ in der Mediathek holt das Bild eines anderen Programms oder Geräts als Clip.
+
+## Licht (DMX)
 
 1. Unter **Licht** Geräte hinzufügen und die vorgeschlagene Startadresse am Scheinwerfer einstellen.
    Passt kein Profil, belegst du die Kanäle rechts einzeln nach der Anleitung des Geräts.
-2. IP-Adresse des Art-Net-Adapters eintragen (leer sendet an alle im Netz) und „DMX senden“ einschalten.
-   Der Mac fragt beim ersten Mal nach dem Zugriff auf das lokale Netzwerk: erlauben.
+2. Weg wählen und „DMX senden“ einschalten.
+   - **Art-Net:** IP-Adresse des Adapters eintragen (leer sendet an alle im Netz).
+     Der Mac fragt beim ersten Mal nach dem Zugriff auf das lokale Netzwerk: erlauben.
+   - **USB-Adapter:** Adapter einstecken und auswählen. „DMX USB Pro“ passt zu Geräten mit diesem Protokoll,
+     „Open DMX“ zu einfachen Kabeln mit FTDI-Chip. Ein Adapter sendet ein Universum.
 3. Je Gruppe Farbe, Ablauf, Strobo und Bewegung wählen. „Livebild“ färbt die Lampen passend zum Video.
 
-Universen zählen ab 0, wie bei Art-Net üblich; manche Geräte zählen ab 1. USB-DMX-Adapter ohne Art-Net gehen nicht.
+Universen zählen ab 0, wie bei Art-Net üblich; manche Geräte zählen ab 1.
 
 ## Tasten
 
@@ -75,16 +97,17 @@ Der aktuelle Stand wird zusätzlich laufend gesichert und beim nächsten Start w
 
 **Achtung:** Strobo kann epileptische Anfälle auslösen.
 
-## Noch nicht enthalten
-
-NDI, RTMP und Perspektive-Korrektur (Vier-Ecken) der Schnitte.
-
 ## Prüfen
 
 `build/Flimmer.app/Contents/MacOS/Flimmer --selftest ordner` prüft Logik, Mischformeln, alle Effekte,
-Videowiedergabe, Wandplan, Schnitte und den Art-Net-Versand. `node tools/preview.js bild.png` zeichnet die Effekte ohne Mac im Browser.
+Videowiedergabe, Wandplan, Schnitte, vier Ecken, Art-Net, USB-DMX, Syphon und NDI. `--streamtest server schlüssel` sendet zehn Sekunden an einen RTMP-Server. `node tools/preview.js bild.png` zeichnet die Effekte ohne Mac im Browser.
 
 ## Veröffentlichen
 
 Neue Versionsnummer in `Info.plist` eintragen und auf `main` bringen: GitHub baut, prüft und veröffentlicht dann `Flimmer.dmg`.
 Die Webseite liegt in `docs/`. Nach Änderungen an den Effekten `node tools/webseite.js` ausführen.
+
+## Fremder Code
+
+Flimmer enthält Teile des Syphon-Frameworks (BSD-Lizenz, siehe `Vendor/`). NDI wird nicht mitgeliefert.
+NDI® ist eine eingetragene Marke der Vizrt NDI AB, [ndi.video](https://ndi.video).
