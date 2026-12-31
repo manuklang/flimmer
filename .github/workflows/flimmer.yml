@@ -36,7 +36,7 @@ jobs:
       - name: Bild Senden
         run: ./tools/screenshot.sh senden 1000 --senden
       - name: Bild Einstellungen
-        run: ./tools/screenshot.sh einstellungen 1000 --einstellungen ausgabe
+        run: ./tools/screenshot.sh einstellungen 1000 --einstellungen=ausgabe
       - name: Bild Ecken
         run: ./tools/screenshot.sh ecken 1000 --wall --ecken
       - name: Bild Licht

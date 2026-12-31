@@ -64,10 +64,9 @@ struct RootView: View {
         } message: { Text(app.message ?? "") }
         .onOpenURL { app.open($0) }
         .onAppear {
-            // `--einstellungen licht` öffnet für Bilder gleich diese Seite
-            let args = CommandLine.arguments
-            guard let i = args.firstIndex(of: "--einstellungen") else { return }
-            if i + 1 < args.count, let t = SettingsTab(rawValue: args[i + 1]) { app.settingsTab = t }
+            // `--einstellungen=licht` öffnet für Bilder gleich diese Seite. Mit Gleichheitszeichen, weil macOS ein freies Wort als Datei öffnen will.
+            guard let a = CommandLine.arguments.first(where: { $0.hasPrefix("--einstellungen=") }) else { return }
+            if let t = SettingsTab(rawValue: String(a.dropFirst(16))) { app.settingsTab = t }
             openWindow(id: SettingsView.window)
         }
         // Sonst landet der Tastaturfokus beim Start im BPM-Feld
