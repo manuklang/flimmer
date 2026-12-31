@@ -321,6 +321,15 @@ enum SelfTest {
         check(app.output.active != nil || app.output.screens.isEmpty, "Ausgabe öffnet")
         app.output.close()
         check(app.output.active == nil, "Ausgabe schließt")
+        // Abbau, während der Licht-Taktgeber läuft: Früher stürzte das gelegentlich ab
+        for _ in 0..<15 {
+            autoreleasepool {
+                guard let e = try? Engine(.init(project: .starter(), preview: nil)) else { return check(false, "Engine") }
+                e.start()
+                Thread.sleep(forTimeInterval: 0.03)
+            }
+        }
+        check(true, "Engine lässt sich im Betrieb abbauen")
         // Jede Seite einmal aufbauen: Ein fehlender Baustein fällt sonst erst beim Öffnen auf
         for t in SettingsTab.allCases {
             app.settingsTab = t
