@@ -100,7 +100,8 @@ final class GPU {
             u.b.x = Float(s.turn)
             if let q = s.quad, let m = Quad.toUnit(q) {
                 let r = m.transpose
-                u.c1 = SIMD4(SIMD4(r[0], 0)); u.c2 = SIMD4(SIMD4(r[1], 0)); u.c3 = SIMD4(SIMD4(r[2], 0))
+                func row(_ v: SIMD3<Double>) -> SIMD4<Float> { SIMD4<Float>(Float(v.x), Float(v.y), Float(v.z), 0) }
+                u.c1 = row(r.columns.0); u.c2 = row(r.columns.1); u.c3 = row(r.columns.2)
                 e.setRenderPipelineState(quad)
                 e.setViewport(MTLViewport(originX: 0, originY: 0, width: Double(target.width), height: Double(target.height), znear: 0, zfar: 1))
                 e.setScissorRect(Quad.bounds(q, target.width, target.height))

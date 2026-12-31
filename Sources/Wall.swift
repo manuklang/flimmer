@@ -132,24 +132,34 @@ struct Placement {
 enum Quad {
     /// Nur Vierecke ohne einspringende Ecke lassen sich perspektivisch füllen
     static func isConvex(_ q: [SIMD2<Double>]) -> Bool {
-        q.count == 4 && (0..<4).allSatisfy { i in
-            let a = q[i], b = q[(i + 1) % 4], c = q[(i + 2) % 4]
-            return (b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x) > 1
+        guard q.count == 4 else { return false }
+        for i in 0..<4 {
+            let a: SIMD2<Double> = q[(i + 1) % 4] - q[i]
+            let b: SIMD2<Double> = q[(i + 2) % 4] - q[(i + 1) % 4]
+            if cross(a, b) <= 1 { return false }
         }
+        return true
     }
+    private static func cross(_ a: SIMD2<Double>, _ b: SIMD2<Double>) -> Double { a.x * b.y - a.y * b.x }
+
     /// Homographie vom Viereck auf das Einheitsquadrat, so skaliert, dass der Nenner innen positiv ist
     static func toUnit(_ q: [SIMD2<Double>]) -> simd_double3x3? {
         guard isConvex(q) else { return nil }
-        let s = q[0] - q[1] + q[2] - q[3], a = q[1] - q[2], b = q[3] - q[2]
-        let d = a.x * b.y - a.y * b.x
+        let a: SIMD2<Double> = q[1] - q[2]
+        let b: SIMD2<Double> = q[3] - q[2]
+        let s: SIMD2<Double> = (q[0] - q[1]) - b
+        let d = cross(a, b)
         guard abs(d) > 1e-9 else { return nil }
-        let g = (s.x * b.y - s.y * b.x) / d, h = (a.x * s.y - a.y * s.x) / d
-        let m = simd_double3x3(columns: (SIMD3(q[1].x - q[0].x + g * q[1].x, q[1].y - q[0].y + g * q[1].y, g),
-                                         SIMD3(q[3].x - q[0].x + h * q[3].x, q[3].y - q[0].y + h * q[3].y, h),
-                                         SIMD3(q[0].x, q[0].y, 1)))
+        let g: Double = cross(s, b) / d
+        let h: Double = cross(a, s) / d
+        let u: SIMD2<Double> = (q[1] - q[0]) + q[1] * g
+        let v: SIMD2<Double> = (q[3] - q[0]) + q[3] * h
+        let m = simd_double3x3(columns: (SIMD3<Double>(u.x, u.y, g), SIMD3<Double>(v.x, v.y, h), SIMD3<Double>(q[0].x, q[0].y, 1)))
         guard abs(m.determinant) > 1e-9 else { return nil }
-        let r = m.inverse, middle = r * SIMD3((q[0].x + q[1].x + q[2].x + q[3].x) / 4, (q[0].y + q[1].y + q[2].y + q[3].y) / 4, 1)
-        return middle.z < 0 ? -1 * r : r
+        let r: simd_double3x3 = m.inverse
+        let middle: SIMD2<Double> = ((q[0] + q[1]) + (q[2] + q[3])) * 0.25
+        let z: Double = (r * SIMD3<Double>(middle.x, middle.y, 1)).z
+        return z < 0 ? simd_mul(-1.0, r) : r
     }
     static func bounds(_ q: [SIMD2<Double>], _ width: Int, _ height: Int) -> MTLScissorRect {
         func fit(_ v: Double, _ top: Int) -> Int { Int(min(Double(top), max(0, v))) }
@@ -172,9 +182,10 @@ struct Slice: Codable, Equatable, Identifiable {
 
     /// Lage der Ecken im Signal
     var quad: [SIMD2<Double>] {
-        let t = target, o = corners ?? [Offset](repeating: Offset(), count: 4)
-        return [SIMD2(t.x + o[0].x, t.y + o[0].y), SIMD2(t.x + t.w + o[1].x, t.y + o[1].y),
-                SIMD2(t.x + t.w + o[2].x, t.y + t.h + o[2].y), SIMD2(t.x + o[3].x, t.y + t.h + o[3].y)]
+        let t = target
+        let flat = [SIMD2<Double>(t.x, t.y), SIMD2<Double>(t.x + t.w, t.y), SIMD2<Double>(t.x + t.w, t.y + t.h), SIMD2<Double>(t.x, t.y + t.h)]
+        guard let corners else { return flat }
+        return zip(flat, corners).map { p, o in p + SIMD2<Double>(o.x, o.y) }
     }
     /// Verschiebt eine Ecke. false, wenn das Viereck dadurch umklappen würde.
     mutating func move(corner i: Int, to o: Offset) -> Bool {
