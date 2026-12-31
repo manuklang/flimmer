@@ -1,0 +1,29 @@
+name: Bilder (vorübergehend)
+on:
+  push:
+    branches: [claude/upbeat-ride-xwl4rx]
+    paths: ['.github/workflows/bilder.yml']
+permissions:
+  contents: write
+jobs:
+  bilder:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          ./build.sh; mkdir -p docs/bilder
+          cat > /tmp/w.swift <<'S'
+          import CoreGraphics
+          let all = CGWindowListCopyWindowInfo([.optionAll], kCGNullWindowID) as! [[String: Any]]
+          let w = all.filter { ($0["kCGWindowOwnerName"] as? String) == "Flimmer" && ($0["kCGWindowLayer"] as? Int) == 0 }
+          func area(_ d: [String: Any]) -> Double { let b = d["kCGWindowBounds"] as! [String: Double]; return b["Width"]! * b["Height"]! }
+          if let m = w.max(by: { area($0) < area($1) }) { print(m["kCGWindowNumber"] as! Int) }
+          S
+          swiftc /tmp/w.swift -o /tmp/w
+          shot() { N=$1; shift; build/Flimmer.app/Contents/MacOS/Flimmer --demo "$@" & P=$!; sleep 9; screencapture -x -o -l "$(/tmp/w)" docs/bilder/$N.png; kill $P; wait $P || true; sips -g pixelWidth -g pixelHeight docs/bilder/$N.png; }
+          shot mischen; shot wand --wall; shot licht --light
+          build/Flimmer.app/Contents/MacOS/Flimmer --icon docs/bilder/symbol.png
+          sips -Z 512 docs/bilder/symbol.png
+          git config user.name github-actions; git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add docs/bilder; git commit -m "Bilder für die Webseite"; git push
