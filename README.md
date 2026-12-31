@@ -6,7 +6,15 @@ Läuft ab macOS 13 auf Apple Silicon und Intel.
 
 ![Effekte](docs/flimmer-effekte.jpg)
 
-## Bauen
+**[Webseite](https://manuklang.github.io/flimmer/)** und **[Flimmer.dmg laden](https://github.com/manuklang/flimmer/releases/latest/download/Flimmer.dmg)**
+
+## Installieren
+
+1. `Flimmer.dmg` öffnen und Flimmer auf „Programme“ ziehen.
+2. Flimmer starten. Der Mac meldet, dass er die App nicht überprüfen kann: „Fertig“ drücken.
+3. Unter *Systemeinstellungen > Datenschutz & Sicherheit* bei Flimmer „Dennoch öffnen“ drücken (nur beim ersten Mal).
+
+## Selbst bauen
 
 Einmalig die Command Line Tools installieren (`xcode-select --install`), dann:
 
@@ -75,3 +83,8 @@ NDI, RTMP und Perspektive-Korrektur (Vier-Ecken) der Schnitte.
 
 `build/Flimmer.app/Contents/MacOS/Flimmer --selftest ordner` prüft Logik, Mischformeln, alle Effekte,
 Videowiedergabe, Wandplan, Schnitte und den Art-Net-Versand. `node tools/preview.js bild.png` zeichnet die Effekte ohne Mac im Browser.
+
+## Veröffentlichen
+
+Neue Versionsnummer in `Info.plist` eintragen und auf `main` bringen: GitHub baut, prüft und veröffentlicht dann `Flimmer.dmg`.
+Die Webseite liegt in `docs/`. Nach Änderungen an den Effekten `node tools/webseite.js` ausführen.

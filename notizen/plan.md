@@ -1,6 +1,6 @@
 # Flimmer (Stufe 1) – Plan
 
-**Spec:** `docs/entwurf.md`
+**Spec:** `notizen/entwurf.md`
 
 **Aufbau:** UI ändert `Project` (Werttyp) → `Engine` bekommt eine Kopie → `FrameRenderer` rendert auf eigenem
 Thread → Monitore und Ausgabe zeigen dieselben Texturen. Shader werden beim Start aus Quelltext übersetzt.

@@ -1,0 +1,32 @@
+# Veröffentlicht Flimmer.dmg, sobald auf main eine neue Versionsnummer in Info.plist steht
+name: Veröffentlichen
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+concurrency: veroeffentlichen
+jobs:
+  release:
+    runs-on: macos-15
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Version prüfen
+        id: v
+        run: |
+          V=v$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' Info.plist)
+          echo "tag=$V" >> "$GITHUB_OUTPUT"
+          if gh release view "$V" >/dev/null 2>&1; then echo "$V gibt es schon"; else echo "neu=ja" >> "$GITHUB_OUTPUT"; fi
+      - name: Bauen, prüfen, packen
+        if: steps.v.outputs.neu
+        run: |
+          ./build.sh
+          build/Flimmer.app/Contents/MacOS/Flimmer --selftest "$RUNNER_TEMP/test"
+          tools/dmg.sh
+          (cd build && shasum -a 256 Flimmer.dmg > Flimmer.dmg.sha256)
+      - name: Release anlegen
+        if: steps.v.outputs.neu
+        run: gh release create "${{ steps.v.outputs.tag }}" build/Flimmer.dmg build/Flimmer.dmg.sha256 --target "$GITHUB_SHA" --title "Flimmer ${{ steps.v.outputs.tag }}" --notes-file notizen/release.md
