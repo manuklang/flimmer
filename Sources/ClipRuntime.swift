@@ -84,6 +84,8 @@ final class ClipRuntime {
     private var time: Double = 0
     private var frame = -1
     private var video: VideoPlayer?
+    private var input: LiveInput?
+    private var upright: MTLTexture?
     private var picture: MTLTexture?
     private var fluid: Fluid?
     private var mask: (text: String, sharp: MTLTexture, glow: MTLTexture)?
@@ -97,12 +99,14 @@ final class ClipRuntime {
         switch clip.source {
         case .video(let path): video = VideoPlayer(path: path, device: gpu.device)
         case .image(let path): picture = Self.loadImage(path).flatMap { gpu.upload($0, queue: queue) }
+        case .syphon(let app, let name): input = Syphon.Receiver(.init(app: app, name: name), device: gpu.device)
+        case .ndi(let name): input = NDI.Receiver(name: name, device: gpu.device)
         case .generator(.smoke): fluid = Fluid(gpu)
         case .generator: break
         }
     }
 
-    func close() { video?.close() }
+    func close() { video?.close(); input?.close() }
 
     static func loadImage(_ path: String) -> CGImage? {
         guard let src = CGImageSourceCreateWithURL(URL(fileURLWithPath: path) as CFURL, nil) else { return nil }
@@ -140,11 +144,21 @@ final class ClipRuntime {
             case .matrix: gpu.pass(cmd, output, "f_matrix", [], u)
             case .tunnel: gpu.pass(cmd, output, "f_tunnel", [], u)
             }
-        case .image, .video:
+        case .image, .video, .syphon, .ndi:
             if let video {
                 video.update(rate: Float(p.speed), volume: Float(p.volume))
                 video.refresh()
                 picture = video.texture
+            }
+            if let input {
+                input.refresh()
+                guard let t = input.texture else { return }
+                // Eigene, aufrechte Kopie: Der Sender überschreibt seine Fläche jederzeit
+                if upright?.width != t.width || upright?.height != t.height { upright = gpu.texture(t.width, t.height) }
+                var flip = Uniforms()
+                flip.f.x = input.upsideDown != (p.flip ?? false) ? 1 : 0
+                gpu.pass(cmd, upright!, "f_flip", [t], flip)
+                picture = upright
             }
             guard let picture else { return }
             u.b.z = Float(p.motion.rawValue)

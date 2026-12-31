@@ -93,8 +93,10 @@ struct LightScreen: View {
 
     @ViewBuilder private var side: some View {
         VStack(alignment: .leading, spacing: 9) {
-            Heading("Art-Net")
+            Heading("DMX")
             Toggle("DMX senden", isOn: $app.sending)
+            Picker("Weg", selection: $app.useUSB) { Text("Art-Net").tag(false); Text("USB-Adapter").tag(true) }.pickerStyle(.segmented).labelsHidden()
+            if app.useUSB { USBSettings() } else {
             TextField("IP-Adresse", text: $app.project.lighting.host, prompt: Text("alle im Netz")).textFieldStyle(.roundedBorder).help("IP-Adresse deines Art-Net-Adapters. Leer sendet an alle im Netz.")
             TimelineView(.periodic(from: .now, by: 1)) { _ in
                 if ArtNet.address(app.project.lighting.host) == nil {
@@ -106,6 +108,7 @@ struct LightScreen: View {
                 } else {
                     note("Aus. Farben siehst du trotzdem in der Vorschau.", false)
                 }
+            }
             }
             if let f = app.project.lighting.fixtures.first(where: { $0.id == selected }) {
                 Divider().padding(.vertical, 4)
@@ -204,4 +207,37 @@ struct GroupCard: View {
         }
         .font(.system(size: 12)).padding(12).panel()
     }
+}
+
+/// Auswahl des USB-Adapters samt Zustand
+struct USBSettings: View {
+    @EnvironmentObject var app: AppState
+    var body: some View {
+        // Sucht jede Sekunde neu: Ein eingesteckter Adapter erscheint von selbst
+        TimelineView(.periodic(from: .now, by: 1)) { _ in
+            VStack(alignment: .leading, spacing: 9) {
+                let ports = USBAdapter.ports()
+                Picker("Adapter", selection: $app.usb.path) {
+                    if app.usb.path.isEmpty { Text("Wählen…").tag("") }
+                    ForEach(ports, id: \.self) { Text(short($0)).tag($0) }
+                    if !app.usb.path.isEmpty, !ports.contains(app.usb.path) { Text("\(short(app.usb.path)) (fehlt)").tag(app.usb.path) }
+                }
+                Picker("Bauart", selection: $app.usb.kind) { ForEach(USBAdapter.Kind.allCases) { Text($0.title).tag($0) } }
+                    .help("„DMX USB Pro“ rechnet selbst. „Open DMX“ sind einfache Kabel mit FTDI-Chip.")
+                NumberRow(title: "Universum", value: $app.usb.universe.double, range: 0...32767)
+                state(ports)
+            }
+        }
+    }
+    @ViewBuilder private func state(_ ports: [String]) -> some View {
+        let unsent = app.project.lighting.fixtures.contains { $0.universe != app.usb.universe }
+        if ports.isEmpty { note("Kein USB-Adapter gefunden. Stecke ihn ein; er erscheint dann von selbst.", true) }
+        else if app.usb.path.isEmpty { note("Wähle deinen Adapter.", true) }
+        else if let p = app.engine.light.problem { note(p + ".", true) }
+        else if app.sending { note("Sendet 40-mal pro Sekunde.", false) }
+        else { note("Aus. Farben siehst du trotzdem in der Vorschau.", false) }
+        if unsent { note("Geräte in anderen Universen gehen nicht über diesen Adapter.", true) }
+    }
+    private func short(_ p: String) -> String { p.replacingOccurrences(of: "/dev/cu.", with: "") }
+    private func note(_ s: String, _ warn: Bool) -> some View { Text(s).font(.system(size: 11)).foregroundStyle(warn ? .yellow : Look.dim).fixedSize(horizontal: false, vertical: true) }
 }

@@ -50,13 +50,24 @@ fragment float4 f_blend(IN2) {
     return float4(mix(b.rgb, fxBlend(b.rgb, src, int(u.f.x + 0.5)), saturate(s.a) * u.f.y), 1.0);
 }
 fragment float4 f_copy(IN1) { return float4(TEX(t0, in.uv).rgb, 1.0); }
-fragment float4 f_slice(IN1) {           // f Ausschnitt, b.x Vierteldrehungen im Uhrzeigersinn
-    float2 q = in.uv;
-    int turn = int(u.b.x + 0.5);
+fragment float4 f_flip(IN1) { return TEX(t0, float2(in.uv.x, u.f.x > 0.5 ? 1.0 - in.uv.y : in.uv.y)); }
+static float3 slice(texture2d<float> t, float2 q, float turns, float4 area) {
+    int turn = int(turns + 0.5);
     if (turn == 1) { q = float2(q.y, 1.0 - q.x); }
     if (turn == 2) { q = 1.0 - q; }
     if (turn == 3) { q = float2(1.0 - q.y, q.x); }
-    return float4(TEX(t0, u.f.xy + q * u.f.zw).rgb, 1.0);
+    return TEX(t, area.xy + q * area.zw).rgb;
+}
+fragment float4 f_slice(IN1) {           // f Ausschnitt, b.x Vierteldrehungen im Uhrzeigersinn
+    return float4(slice(t0, in.uv, u.b.x, u.f), 1.0);
+}
+fragment float4 f_quad(IN1) {            // wie f_slice, c1…c3 rechnen Zielpixel in den Schnitt (0…1) um
+    float3 p = float3(in.pos.xy, 1.0);
+    float3 h = float3(dot(u.c1.xyz, p), dot(u.c2.xyz, p), dot(u.c3.xyz, p));
+    float2 q = h.xy / h.z;
+    float2 edge = min(q, 1.0 - q) / max(fwidth(q), 1e-7) + 0.5;     // Abstand zum Rand in Pixeln, für glatte Kanten
+    float a = h.z > 0.0 ? saturate(min(edge.x, edge.y)) : 0.0;
+    return float4(slice(t0, saturate(q), u.b.x, u.f) * a, a);
 }
 fragment float4 f_average(IN1) {         // f.xy Größe eines Zielpixels in uv
     float3 c = 0.0;

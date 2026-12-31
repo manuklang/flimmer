@@ -93,15 +93,19 @@ enum Source: Codable, Equatable {
     case generator(Generator)
     case image(String)
     case video(String)
+    case syphon(app: String, name: String)
+    case ndi(String)
 
     var path: String? {
         switch self {
-        case .generator: return nil
+        case .generator, .syphon, .ndi: return nil
         case .image(let p), .video(let p): return p
         }
     }
     var isMissing: Bool { path.map { !FileManager.default.fileExists(atPath: $0) } ?? false }
     var isVideo: Bool { if case .video = self { return true } else { return false } }
+    /// Bild aus einem anderen Programm oder aus dem Netz
+    var isLiveInput: Bool { switch self { case .syphon, .ndi: return true; default: return false } }
     var isImage: Bool { if case .image = self { return true } else { return false } }
     var generator: Generator? { if case .generator(let g) = self { return g } else { return nil } }
 
@@ -128,6 +132,7 @@ struct Params: Codable, Equatable, Hashable {
     var fill = false
     var volume = 0.0
     var auto = true
+    var flip: Bool?         // Live-Eingang steht kopf (manche Programme senden falsch herum)
 }
 
 struct Clip: Codable, Equatable, Identifiable {
@@ -146,6 +151,8 @@ struct Clip: Codable, Equatable, Identifiable {
         source = s
         name = file.deletingPathExtension().lastPathComponent
     }
+    init(syphon s: Syphon.Server) { name = s.title; source = .syphon(app: s.app, name: s.name) }
+    init(ndi: String) { name = ndi; source = .ndi(ndi) }
     /// Gleicher Inhalt, eigene Identität (eigene Laufzeit, eigene Einstellungen)
     func copy() -> Clip { var c = self; c.id = UUID(); return c }
 }
@@ -172,7 +179,7 @@ struct CellRef: Codable, Hashable {
 }
 
 struct Project: Codable, Equatable {
-    static let currentVersion = 2
+    static let currentVersion = 3
     static let layerCount = 4
     var version = Project.currentVersion
     var layers = [Layer](repeating: Layer(), count: Project.layerCount)   // Index 0 liegt unten

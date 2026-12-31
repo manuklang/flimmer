@@ -120,6 +120,7 @@ final class Thumbnails {
 
     static func key(_ c: Clip) -> String {
         if let path = c.source.path { return path }
+        if c.source.isLiveInput { return "eingang" }
         let p = c.params
         let text = c.source.generator == .text ? "\(p.textStyle.rawValue)/\(p.text)" : ""
         return "\(c.source.generator!.rawValue)/\(p.palette.rawValue)/\(Int(p.amount * 20))/\(Int(p.scale * 20))/\(text)"
@@ -137,6 +138,7 @@ final class Thumbnails {
 
     private func make(_ clip: Clip) -> CGImage? {
         switch clip.source {
+        case .syphon, .ndi: return nil          // zeigt ein Symbol
         case .video(let path):
             let g = AVAssetImageGeneratorBox(path)
             return g.frame()

@@ -1,6 +1,8 @@
 import CoreGraphics
 import CoreText
 import Foundation
+import Metal
+import simd
 
 struct Pitch: Identifiable, Hashable {
     let name: String
@@ -116,6 +118,56 @@ struct Wall: Codable, Equatable {
 }
 
 struct Area: Codable, Equatable { var x = 0.0, y = 0.0, w = 1.0, h = 1.0 }
+struct Offset: Codable, Equatable { var x = 0.0, y = 0.0 }
+
+/// Wohin ein Ausschnitt gezeichnet wird, in Pixeln des Ziels
+struct Placement {
+    var source: Area
+    var target: Area
+    var turn = 0
+    var quad: [SIMD2<Double>]?      // oben links, oben rechts, unten rechts, unten links
+}
+
+/// Rechnet mit verzogenen Vierecken (Ecken im Uhrzeigersinn ab oben links)
+enum Quad {
+    /// Nur Vierecke ohne einspringende Ecke lassen sich perspektivisch füllen
+    static func isConvex(_ q: [SIMD2<Double>]) -> Bool {
+        guard q.count == 4 else { return false }
+        for i in 0..<4 {
+            let a: SIMD2<Double> = q[(i + 1) % 4] - q[i]
+            let b: SIMD2<Double> = q[(i + 2) % 4] - q[(i + 1) % 4]
+            if cross(a, b) <= 1 { return false }
+        }
+        return true
+    }
+    private static func cross(_ a: SIMD2<Double>, _ b: SIMD2<Double>) -> Double { a.x * b.y - a.y * b.x }
+
+    /// Homographie vom Viereck auf das Einheitsquadrat, so skaliert, dass der Nenner innen positiv ist
+    static func toUnit(_ q: [SIMD2<Double>]) -> simd_double3x3? {
+        guard isConvex(q) else { return nil }
+        let a: SIMD2<Double> = q[1] - q[2]
+        let b: SIMD2<Double> = q[3] - q[2]
+        let s: SIMD2<Double> = (q[0] - q[1]) - b
+        let d = cross(a, b)
+        guard abs(d) > 1e-9 else { return nil }
+        let g: Double = cross(s, b) / d
+        let h: Double = cross(a, s) / d
+        let u: SIMD2<Double> = (q[1] - q[0]) + q[1] * g
+        let v: SIMD2<Double> = (q[3] - q[0]) + q[3] * h
+        let m = simd_double3x3(columns: (SIMD3<Double>(u.x, u.y, g), SIMD3<Double>(v.x, v.y, h), SIMD3<Double>(q[0].x, q[0].y, 1)))
+        guard abs(m.determinant) > 1e-9 else { return nil }
+        let r: simd_double3x3 = m.inverse
+        let middle: SIMD2<Double> = ((q[0] + q[1]) + (q[2] + q[3])) * 0.25
+        let z: Double = (r * SIMD3<Double>(middle.x, middle.y, 1)).z
+        return z < 0 ? simd_mul(-1.0, r) : r
+    }
+    static func bounds(_ q: [SIMD2<Double>], _ width: Int, _ height: Int) -> MTLScissorRect {
+        func fit(_ v: Double, _ top: Int) -> Int { Int(min(Double(top), max(0, v))) }
+        let x0 = fit(q.map(\.x).min()! - 1, width - 1), y0 = fit(q.map(\.y).min()! - 1, height - 1)
+        let x1 = fit((q.map(\.x).max()! + 1).rounded(.up), width), y1 = fit((q.map(\.y).max()! + 1).rounded(.up), height)
+        return MTLScissorRect(x: x0, y: y0, width: max(1, x1 - x0), height: max(1, y1 - y0))
+    }
+}
 
 /// Ein Ausschnitt des Livebilds (0…1) an einer Stelle des Ausgabesignals (Pixel)
 struct Slice: Codable, Equatable, Identifiable {
@@ -126,6 +178,25 @@ struct Slice: Codable, Equatable, Identifiable {
     var target: Area
     var turn = 0            // Vierteldrehungen im Uhrzeigersinn
     var cells: Cells?       // Module der Wand, für das Testbild
+    var corners: [Offset]?  // Verschiebung der vier Ecken in Pixeln, im Uhrzeigersinn ab oben links
+
+    /// Lage der Ecken im Signal
+    var quad: [SIMD2<Double>] {
+        let t = target
+        let flat = [SIMD2<Double>(t.x, t.y), SIMD2<Double>(t.x + t.w, t.y), SIMD2<Double>(t.x + t.w, t.y + t.h), SIMD2<Double>(t.x, t.y + t.h)]
+        guard let corners else { return flat }
+        return zip(flat, corners).map { p, o in p + SIMD2<Double>(o.x, o.y) }
+    }
+    /// Verschiebt eine Ecke. false, wenn das Viereck dadurch umklappen würde.
+    mutating func move(corner i: Int, to o: Offset) -> Bool {
+        var new = self
+        var c = corners ?? [Offset](repeating: Offset(), count: 4)
+        c[i] = o
+        new.corners = c.allSatisfy { $0 == Offset() } ? nil : c
+        guard Quad.isConvex(new.quad) else { return false }
+        self = new
+        return true
+    }
 }
 
 struct Mapping: Codable, Equatable {
@@ -133,7 +204,33 @@ struct Mapping: Codable, Equatable {
     var width = 1920, height = 1080
     var slices: [Slice] = []
     static let sizes = [(1920, 1080), (1920, 1200), (2560, 1440), (3840, 2160)]
-    var isValid: Bool { (16...8192).contains(width) && (16...8192).contains(height) && slices.allSatisfy { (0..<4).contains($0.turn) && $0.target.w > 0 && $0.target.h > 0 } }
+    var isValid: Bool { (16...8192).contains(width) && (16...8192).contains(height) && slices.allSatisfy { (0..<4).contains($0.turn) && $0.target.w > 0 && $0.target.h > 0 && ($0.corners?.count ?? 4) == 4 } }
+}
+
+extension Mapping {
+    var isWarped: Bool { enabled && slices.contains { $0.corners != nil } }
+
+    /// Ohne Schnitte: ganzes Bild, mittig in 16:9
+    func placement(width w: Double, height h: Double) -> [Placement] {
+        guard enabled, !slices.isEmpty else {
+            let k = min(w / 16, h / 9)
+            return [Placement(source: Area(), target: Area(x: (w - 16 * k) / 2, y: (h - 9 * k) / 2, w: 16 * k, h: 9 * k))]
+        }
+        let k = SIMD2(w / Double(width), h / Double(height))
+        return slices.map { s in
+            Placement(source: s.source, target: Area(x: s.target.x * k.x, y: s.target.y * k.y, w: s.target.w * k.x, h: s.target.h * k.y),
+                      turn: s.turn, quad: s.corners == nil ? nil : s.quad.map { $0 * k })
+        }
+    }
+    /// Das flach gezeichnete Testbild, an dieselben Stellen verzogen wie das Livebild
+    func patternPlacement(width w: Double, height h: Double) -> [Placement] {
+        zip(placement(width: w, height: h), slices).map { p, s in
+            var p = p
+            p.turn = 0
+            p.source = Area(x: s.target.x / Double(width), y: s.target.y / Double(height), w: s.target.w / Double(width), h: s.target.h / Double(height))
+            return p
+        }
+    }
 }
 
 /// Testbild im Pixelraster des Ausgabesignals

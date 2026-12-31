@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Flimmer: VJ-App für den Mac</title>
-<meta name="description" content="Videos und Live-Effekte mischen, LED-Wand planen, Scheinwerfer über Art-Net steuern. Kostenlos für macOS 13 und neuer.">
+<meta name="description" content="Videos und Live-Effekte mischen, LED-Wand planen, live streamen, Scheinwerfer steuern. Mit Syphon und NDI. Kostenlos für macOS 13 und neuer.">
 <meta property="og:title" content="Flimmer: VJ-App für den Mac">
 <meta property="og:image" content="https://manuklang.github.io/flimmer/bilder/mischen.jpg">
 <link rel="icon" href="bilder/symbol.png">
@@ -14,14 +14,14 @@
 <body>
 <header>
   <a class="marke" href="#"><img src="bilder/symbol.png" alt="" width="36" height="36">Flimmer</a>
-  <nav><a href="#installieren">Installieren</a></nav>
+  <nav><a href="#datenblatt">Datenblatt</a><a href="#installieren">Installieren</a></nav>
   <a href="https://github.com/manuklang/flimmer">Quellcode</a>
 </header>
 <main>
   <section class="auftakt">
     <h1>Bild, <span>LED-Wand</span> und Licht aus einem Mac</h1>
     <div>
-      <p>Mit Flimmer mischst du Videos und Live-Effekte, planst deine LED-Wand und färbst die Scheinwerfer passend zum Bild.</p>
+      <p>Mit Flimmer mischst du Videos und Live-Effekte, planst deine LED-Wand, streamst ins Netz und färbst die Scheinwerfer passend zum Bild.</p>
       <a class="laden" href="https://github.com/manuklang/flimmer/releases/latest/download/Flimmer.dmg">Flimmer für Mac laden</a>
       <p class="klein">Kostenlos, ab macOS 13, Apple Silicon und Intel</p>
     </div>
@@ -39,7 +39,7 @@
       <p>Zieh Videos, Bilder und Effekte ins Raster. Ein Klick zeigt den Clip in der Vorschau, ein Doppelklick bringt ihn live.</p>
       <p>Elf Mischmodi, A/B-Regler, Neon und Glitch. Tippe den Takt mit, dann folgen Tunnel und Puls der Musik. Den Rauch malst du mit der Maus.</p>
     </div>
-    <img src="bilder/mischen.jpg" alt="Flimmer beim Mischen: links die Effekte, in der Mitte Vorschau und Livebild über dem Clip-Raster" width="1080" height="708" loading="lazy">
+    <img src="bilder/mischen.jpg" alt="Flimmer beim Mischen: links die Effekte, in der Mitte Vorschau und Livebild über dem Clip-Raster" width="1440" height="900" loading="lazy">
   </section>
   <section class="teil" id="led">
     <div class="text">
@@ -47,15 +47,112 @@
       <p>Gib Pitch, Modulmaß, Spalten und Reihen ein. Flimmer rechnet Auflösung, Gewicht und Leistung aus und zeichnet Daten- und Stromkabel ein.</p>
       <p>Ist die Wand breiter als das Signal, wird sie an den Modulgrenzen geteilt. Das Testbild zeigt auf jedem Modul seine Nummer.</p>
     </div>
-    <img src="bilder/wand.jpg" alt="LED-Planer: zwölf mal zwei Module mit farbigen Datenketten" width="1080" height="708" loading="lazy">
+    <img src="bilder/wand.jpg" alt="LED-Planer: zwölf mal zwei Module mit farbigen Datenketten" width="1440" height="900" loading="lazy">
+  </section>
+  <section class="teil" id="projektion">
+    <div class="text">
+      <h2>Der Beamer darf schief stehen</h2>
+      <p>Zieh die vier Ecken des Bilds mit der Maus auf die Ecken der Leinwand. Flimmer rechnet die Perspektive um, damit Kreise rund und Linien gerade bleiben.</p>
+      <p>Mehrere Flächen bekommen je einen eigenen Schnitt, mit eigenem Bildausschnitt, eigener Drehung und eigenen Ecken.</p>
+    </div>
+    <img src="bilder/ecken.jpg" alt="Testbild mit verzogenen Ecken und vier Griffen zum Ziehen" width="1440" height="900" loading="lazy">
+  </section>
+  <section class="teil" id="senden">
+    <div class="text">
+      <h2>Ein Bild, das überall ankommt</h2>
+      <p>Streame direkt zu YouTube, Twitch oder Facebook, mit Ton vom Audioeingang. Reißt die Verbindung ab, verbindet sich Flimmer von selbst neu.</p>
+      <p>Über Syphon geht das Livebild an OBS, Resolume oder MadMapper auf demselben Mac, über NDI® an Geräte im Netzwerk. Umgekehrt holst du deren Bild als Clip ins Raster.</p>
+    </div>
+    <img src="bilder/senden.jpg" alt="Bereich Senden: großes Livebild, daneben Livestream, Syphon und NDI" width="1440" height="900" loading="lazy">
   </section>
   <section class="teil" id="licht">
     <div class="text">
       <h2>Die Scheinwerfer sehen dein Video</h2>
       <p>Im Ablauf „Livebild“ übernehmen die Lampen die Farben des Videos von links nach rechts. Dazu kommen Regenbogen, Lauflicht, Wechsel und Puls im Takt.</p>
-      <p>Flimmer sendet DMX über Art-Net. Es gibt Profile für PAR, Dimmer und Moving Head; andere Geräte belegst du Kanal für Kanal.</p>
+      <p>Flimmer sendet DMX über Art-Net oder einen USB-Adapter. Es gibt Profile für PAR, Dimmer und Moving Head; andere Geräte belegst du Kanal für Kanal.</p>
     </div>
-    <img src="bilder/licht.jpg" alt="Lichtsteuerung: Geräteliste, Lampenvorschau und vier Gruppen" width="1080" height="708" loading="lazy">
+    <img src="bilder/licht.jpg" alt="Lichtsteuerung: Geräteliste, Lampenvorschau und vier Gruppen" width="1440" height="900" loading="lazy">
+  </section>
+  <section class="blatt" id="datenblatt">
+    <h2>Datenblatt</h2>
+    <table>
+      <caption>Was hineingeht und was herauskommt</caption>
+      <thead><tr><th scope="col">Anschluss</th><th scope="col">Rein</th><th scope="col">Raus</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Videos und Bilder</th><td><span class="ja">rein</span></td><td></td></tr>
+        <tr><th scope="row">Syphon</th><td><span class="ja">rein</span></td><td><span class="ja">raus</span></td></tr>
+        <tr><th scope="row">NDI®</th><td><span class="ja">rein</span></td><td><span class="ja">raus</span></td></tr>
+        <tr><th scope="row">Beamer, LED-Prozessor, zweiter Bildschirm</th><td></td><td><span class="ja">raus</span></td></tr>
+        <tr><th scope="row">RTMP und RTMPS (Livestream)</th><td></td><td><span class="ja">raus</span></td></tr>
+        <tr><th scope="row">Audioeingang (für den Stream)</th><td><span class="ja">rein</span></td><td></td></tr>
+        <tr><th scope="row">DMX über Art-Net</th><td></td><td><span class="ja">raus</span></td></tr>
+        <tr><th scope="row">DMX über USB-Adapter</th><td></td><td><span class="ja">raus</span></td></tr>
+      </tbody>
+    </table>
+    <div class="werte">
+      <h3>Mischen</h3>
+      <dl>
+        <div><dt>32</dt><dd>Clip-Felder: 4 Ebenen mit je 8 Plätzen, dazu eine Mediathek ohne feste Grenze</dd></div>
+        <div><dt>7</dt><dd>Live-Effekte: Rauch, Feuer, Wasser, Blasen, Matrix-Regen, Tunnel, Text. Den Rauch malst du mit der Maus</dd></div>
+        <div><dt>7</dt><dd>Farbpaletten: Neon, Feuer, Ozean, Grün, Magenta, Gold, Weiß</dd></div>
+        <div><dt>5</dt><dd>Textstile: LED, Neon, Titel, Welle, Glitch</dd></div>
+        <div><dt>6</dt><dd>Bewegungen für Bilder und Videos: Puls, Schweben, Drehen 2D, Drehen 3D, Abprallen, Glitch</dd></div>
+        <div><dt>11</dt><dd>Mischmodi: Normal, Addieren, Multiplizieren, Negativ multiplizieren, Überlagern, Abdunkeln, Aufhellen, Differenz, Ausschluss, Weiches Licht, Subtrahieren</dd></div>
+        <div><dt>3</dt><dd>Effekte je Ebene: Neon, Glitch und Strobo mit ½, 1, 2 oder 4 Blitzen je Taktschlag</dd></div>
+        <div><dt>20–400</dt><dd>BPM, eingetippt oder über „Tap“ mitgeklopft</dd></div>
+        <div><dt>0–3</dt><dd>faches Tempo je Clip, dazu Größe, Lautstärke und Bild füllen</dd></div>
+        <div><dt>60</dt><dd>Bilder je Sekunde in 720p oder 1080p. Vorschau und Livebild getrennt, A/B-Regler, Blackout</dd></div>
+      </dl>
+    </div>
+    <div class="werte">
+      <h3>LED-Wand und Projektion</h3>
+      <dl>
+        <div><dt>13</dt><dd>Pixelabstände von P1.25 bis P10, das Modulmaß ist frei einstellbar</dd></div>
+        <div><dt>4096</dt><dd>Module höchstens, als Raster von bis zu 64 × 64</dd></div>
+        <div><dt>8</dt><dd>Kabelwege: Start in jeder der 4 Ecken, reihen- oder spaltenweise. Plan als PNG sichern</dd></div>
+        <div><dt>650.000</dt><dd>Pixel je Datenport als Richtwert, änderbar. Flimmer teilt die Ketten danach ein</dd></div>
+        <div><dt>80 %</dt><dd>der Sicherung werden je Stromkreis verplant, gerechnet mit 230 V</dd></div>
+        <div><dt>4</dt><dd>Signalgrößen: 1920 × 1080, 1920 × 1200, 2560 × 1440, 3840 × 2160</dd></div>
+        <div><dt>4</dt><dd>Ecken je Schnitt frei verziehbar, mit Maus oder auf den Pixel genau. So viele Schnitte, wie du brauchst</dd></div>
+        <div><dt>4</dt><dd>Drehungen je Schnitt: 0°, 90°, 180° und 270°, mit eigenem Bildausschnitt</dd></div>
+        <div><dt>1</dt><dd>Testbild mit Modulnummern, Farben und Kreis, passend zu Aufteilung und Ecken</dd></div>
+      </dl>
+    </div>
+    <div class="werte">
+      <h3>Senden und empfangen</h3>
+      <dl>
+        <div><dt>NDI®</dt><dd>Livebild mit bis zu 60 Bildern je Sekunde an Geräte im Netzwerk, und NDI-Quellen als Clip herein. Braucht die kostenlose NDI-Laufzeit</dd></div>
+        <div><dt>Syphon</dt><dd>Livebild an Programme auf demselben Mac, etwa OBS, Resolume oder MadMapper, und deren Bild als Clip herein. Eingebaut</dd></div>
+        <div><dt>RTMP</dt><dd>und RTMPS direkt aus Flimmer: YouTube, Twitch, Facebook oder ein eigener Server</dd></div>
+        <div><dt>2500–9000</dt><dd>kbit/s in 4 Stufen, H.264 mit 30 Bildern je Sekunde</dd></div>
+        <div><dt>48 kHz</dt><dd>Stereoton als AAC vom Audioeingang des Macs, oder stumm</dd></div>
+        <div><dt>3 s</dt><dd>bis zum neuen Versuch, wenn die Verbindung abreißt. Ist die Leitung zu langsam, fallen einzelne Bilder aus</dd></div>
+        <div><dt>3 Wege</dt><dd>gleichzeitig, auch ohne angeschlossenen Ausgabe-Bildschirm. Der Streamschlüssel liegt im Schlüsselbund</dd></div>
+      </dl>
+    </div>
+    <div class="werte">
+      <h3>Licht</h3>
+      <dl>
+        <div><dt>512</dt><dd>DMX-Kanäle je Universum, bei Art-Net in den Universen 0 bis 32767</dd></div>
+        <div><dt>40</dt><dd>Aktualisierungen je Sekunde, beim Beenden gehen die Lampen aus</dd></div>
+        <div><dt>2</dt><dd>Wege: Art-Net übers Netzwerk oder USB-Adapter (DMX USB Pro und Open DMX, je Adapter ein Universum)</dd></div>
+        <div><dt>6</dt><dd>Geräteprofile: vier PAR-Arten, Dimmer und Moving Head</dd></div>
+        <div><dt>14</dt><dd>Kanalfunktionen zum freien Belegen, von Dimmer und Farben über UV und Strobo bis Pan und Tilt</dd></div>
+        <div><dt>4</dt><dd>Gruppen mit eigener Farbe, Helligkeit, Tempo und Strobo, dazu ein Master und „Licht aus“</dd></div>
+        <div><dt>6</dt><dd>Abläufe: Feste Farbe, Livebild, Regenbogen, Lauflicht, Wechsel, Puls</dd></div>
+        <div><dt>3</dt><dd>Bewegungen für Moving Heads: Kreis, Acht, Schwenk</dd></div>
+      </dl>
+    </div>
+    <div class="werte">
+      <h3>Dateien und Bedienung</h3>
+      <dl>
+        <div><dt>3</dt><dd>Videoformate: MOV, MP4, M4V mit H.264, HEVC oder ProRes</dd></div>
+        <div><dt>7</dt><dd>Bildformate: PNG, JPG, HEIC, TIFF, GIF (Standbild), BMP, WebP</dd></div>
+        <div><dt>8</dt><dd>Tasten ⌘1 bis ⌘8 starten ganze Spalten, dazu Tasten für Live, Blackout, Licht aus, Takt und Ausgabe</dd></div>
+        <div><dt>1</dt><dd>Projektdatei für alles: Clips, Wand, Schnitte und Licht. Der Stand wird laufend gesichert</dd></div>
+        <div><dt>macOS 13</dt><dd>oder neuer, auf Apple Silicon und Intel. Deutsch, kostenlos, offener Quellcode</dd></div>
+      </dl>
+    </div>
   </section>
   <section class="start" id="installieren">
     <div>
@@ -72,12 +169,12 @@
   <section class="offen">
     <div>
       <h2>Vor der ersten Show</h2>
-      <p>Flimmer ist neu und noch nicht mit echter LED-Wand und echtem Art-Net-Adapter erprobt. Teste deinen Aufbau vorher. Der Stromplan ersetzt keine Prüfung durch eine Elektrofachkraft.</p>
+      <p>Flimmer ist neu und noch nicht mit echter LED-Wand, echten DMX-Adaptern und den Streamingdiensten selbst erprobt. Teste deinen Aufbau vorher. Der Stromplan ersetzt keine Prüfung durch eine Elektrofachkraft.</p>
       <p>Strobo kann epileptische Anfälle auslösen. Warne dein Publikum.</p>
     </div>
     <div>
-      <h2>Das kann Flimmer noch nicht</h2>
-      <p>NDI, RTMP-Streaming und Vier-Ecken-Perspektive fehlen. USB-DMX-Adapter ohne Art-Net funktionieren nicht.</p>
+      <h2>Was du dazu brauchst</h2>
+      <p>Für NDI installierst du einmalig die kostenlose <a href="https://ndi.link/NDIRedistV6Apple">NDI-Laufzeit</a>. Syphon ist eingebaut. USB-DMX läuft mit Adaptern nach „DMX USB Pro“ und mit einfachen FTDI-Kabeln, je Adapter ein Universum.</p>
     </div>
   </section>
 </main>
@@ -85,6 +182,7 @@
   <a href="https://github.com/manuklang/flimmer">Quellcode auf GitHub</a>
   <a href="https://github.com/manuklang/flimmer/blob/main/LICENSE">MIT-Lizenz</a>
   <a href="https://github.com/manuklang/flimmer/issues">Fehler melden</a>
+  <span>NDI® ist eine eingetragene Marke der Vizrt NDI AB, <a href="https://ndi.video">ndi.video</a></span>
 </footer>
 </body>
 </html>

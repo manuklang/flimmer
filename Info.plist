@@ -7,8 +7,8 @@
   <key>CFBundleIdentifier</key><string>de.flimmer.mac</string>
   <key>CFBundleExecutable</key><string>Flimmer</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>0.2</string>
-  <key>CFBundleVersion</key><string>2</string>
+  <key>CFBundleShortVersionString</key><string>0.3</string>
+  <key>CFBundleVersion</key><string>3</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundleDevelopmentRegion</key><string>de</string>
   <key>CFBundleLocalizations</key><array><string>de</string></array>
@@ -16,7 +16,9 @@
   <key>LSApplicationCategoryType</key><string>public.app-category.video</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSPrincipalClass</key><string>NSApplication</string>
-  <key>NSLocalNetworkUsageDescription</key><string>Flimmer steuert Scheinwerfer über Art-Net im lokalen Netzwerk.</string>
+  <key>NSLocalNetworkUsageDescription</key><string>Flimmer steuert Scheinwerfer über Art-Net und tauscht Bilder über NDI im lokalen Netzwerk aus.</string>
+  <key>NSBonjourServices</key><array><string>_ndi._tcp</string></array>
+  <key>NSMicrophoneUsageDescription</key><string>Flimmer nimmt den Ton für deinen Livestream auf.</string>
   <key>UTExportedTypeDeclarations</key>
   <array><dict>
     <key>UTTypeIdentifier</key><string>de.flimmer.project</string>

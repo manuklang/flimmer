@@ -13,6 +13,7 @@ h1 { font-size: clamp(1.9rem, 4.4vw, 3.9rem); }
 h1 span { white-space: nowrap; }
 h2 { font-size: clamp(1.5rem, 2.3vw, 2.05rem); }
 
+header nav { display: flex; gap: 24px; }
 header { display: flex; align-items: center; gap: 28px; padding-block: 18px; }
 .marke { display: flex; align-items: center; gap: 10px; margin-right: auto; font: 800 1.15rem Anybody, sans-serif; font-stretch: 130%; text-decoration: none; }
 
@@ -50,6 +51,21 @@ ol { padding-left: 1.3em; }
 li + li { margin-top: 14px; }
 li::marker { font-weight: 700; color: var(--gelb); }
 
+.blatt { padding-top: clamp(72px, 10vw, 140px); }
+.blatt table { width: 100%; margin-top: 28px; border-collapse: collapse; }
+.blatt caption { padding-bottom: 10px; text-align: left; color: var(--leise); }
+.blatt th, .blatt td { padding: 10px 14px; border-top: 1.5px solid #bfc6d8; text-align: left; font-weight: 400; }
+.blatt thead th { border: 0; font-weight: 700; }
+.blatt td, .blatt thead th + th { width: 6.5rem; text-align: center; }
+.ja { display: block; padding: 2px 0; border-radius: 4px; background: var(--violett); color: #fff; font-weight: 700; }
+td:last-child .ja { background: var(--rosa); color: var(--tinte); }
+.werte { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.6fr); gap: 16px 56px; padding-top: 72px; }
+h3 { font: 800 1.35rem/1.15 Anybody, sans-serif; font-stretch: 130%; letter-spacing: -.01em; }
+.werte h3 { position: sticky; top: 32px; align-self: start; }
+.werte dl > div { display: grid; grid-template-columns: 13.5rem minmax(0, 1fr); gap: 4px 28px; align-items: baseline; padding: 14px 0; border-top: 1.5px solid #bfc6d8; }
+dt { font: 800 1.75rem/1.1 Anybody, sans-serif; color: var(--violett); font-variant-numeric: tabular-nums; }
+dd { margin: 0; max-width: 62ch; }
+
 .offen { display: grid; grid-template-columns: 1fr 1fr; gap: 28px 64px; padding-top: clamp(56px, 8vw, 110px); }
 .offen h2 { font-size: 1.35rem; }
 .offen p { margin-top: 12px; max-width: 58ch; }
@@ -57,7 +73,11 @@ footer { display: flex; flex-wrap: wrap; gap: 8px 28px; padding-block: 72px 36px
 
 @media (max-width: 860px) {
   .auftakt, .teil, .start, .offen { grid-template-columns: minmax(0, 1fr); }
-  .teil .text { position: static; }
+  .teil .text, .werte h3 { position: static; }
+  .werte { grid-template-columns: minmax(0, 1fr); padding-top: 52px; }
+  .werte dl > div { grid-template-columns: minmax(0, 1fr); }
+  .blatt th, .blatt td { padding-inline: 6px; }
+  .blatt td, .blatt thead th + th { width: 4.2rem; }
   header nav { display: none; }
   .pitch { flex-wrap: wrap; }
   #info { flex-basis: 100%; }

@@ -1,6 +1,7 @@
 import AppKit
 import CoreText
 import Metal
+import simd
 
 /// Gleiches Layout wie struct U in 3-Passes.metal
 struct Uniforms {
@@ -47,6 +48,12 @@ final class GPU {
         guard let f = library.makeFunction(name: fragment) else { throw GPUError(errorDescription: "Shader \(fragment) fehlt") }
         d.fragmentFunction = f
         d.colorAttachments[0].pixelFormat = format
+        if fragment == "f_quad" {           // weiche Kanten, vormultipliziert
+            let c = d.colorAttachments[0]!
+            c.isBlendingEnabled = true
+            c.sourceRGBBlendFactor = .one; c.destinationRGBBlendFactor = .oneMinusSourceAlpha
+            c.sourceAlphaBlendFactor = .one; c.destinationAlphaBlendFactor = .oneMinusSourceAlpha
+        }
         let p = try device.makeRenderPipelineState(descriptor: d)
         pipelines[key] = p
         return p
@@ -79,21 +86,31 @@ final class GPU {
     }
 
     /// Zeichnet Ausschnitte in Pixel-Rechtecke des Ziels, der Rest bleibt schwarz
-    func place(_ cmd: MTLCommandBuffer, _ target: MTLTexture, _ tex: MTLTexture, _ slices: [(source: Area, target: Area, turn: Int)]) {
+    func place(_ cmd: MTLCommandBuffer, _ target: MTLTexture, _ tex: MTLTexture, _ slices: [Placement]) {
         let d = MTLRenderPassDescriptor()
         d.colorAttachments[0].texture = target
         d.colorAttachments[0].loadAction = .clear
         d.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 1)
         d.colorAttachments[0].storeAction = .store
-        guard let state = try? pipeline("f_slice", target.pixelFormat), let e = cmd.makeRenderCommandEncoder(descriptor: d) else { return }
-        e.setRenderPipelineState(state)
+        guard let flat = try? pipeline("f_slice", target.pixelFormat), let quad = try? pipeline("f_quad", target.pixelFormat), let e = cmd.makeRenderCommandEncoder(descriptor: d) else { return }
         e.setFragmentTexture(tex, index: 0)
         for s in slices {
             var u = Uniforms()
             u.f = SIMD4(Float(s.source.x), Float(s.source.y), Float(s.source.w), Float(s.source.h))
             u.b.x = Float(s.turn)
+            if let q = s.quad, let m = Quad.toUnit(q) {
+                let r = m.transpose
+                func row(_ v: SIMD3<Double>) -> SIMD4<Float> { SIMD4<Float>(Float(v.x), Float(v.y), Float(v.z), 0) }
+                u.c1 = row(r.columns.0); u.c2 = row(r.columns.1); u.c3 = row(r.columns.2)
+                e.setRenderPipelineState(quad)
+                e.setViewport(MTLViewport(originX: 0, originY: 0, width: Double(target.width), height: Double(target.height), znear: 0, zfar: 1))
+                e.setScissorRect(Quad.bounds(q, target.width, target.height))
+            } else {
+                e.setRenderPipelineState(flat)
+                e.setViewport(MTLViewport(originX: s.target.x, originY: s.target.y, width: s.target.w, height: s.target.h, znear: 0, zfar: 1))
+                e.setScissorRect(MTLScissorRect(x: 0, y: 0, width: target.width, height: target.height))
+            }
             e.setFragmentBytes(&u, length: MemoryLayout<Uniforms>.stride, index: 0)
-            e.setViewport(MTLViewport(originX: s.target.x, originY: s.target.y, width: s.target.w, height: s.target.h, znear: 0, zfar: 1))
             e.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
         }
         e.endEncoding()

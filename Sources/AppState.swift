@@ -1,3 +1,4 @@
+import AVFoundation
 import AppKit
 import SwiftUI
 import UniformTypeIdentifiers
@@ -10,12 +11,33 @@ final class AppState: ObservableObject {
     @Published var selection: CellRef? { didSet { if let s = selection { layerIndex = s.layer }; push() } }
     @Published var layerIndex = 0
     @Published var blackout = false { didSet { push() } }
-    enum Screen: String, CaseIterable, Identifiable { case mix = "Mischen", wall = "LED-Wand", light = "Licht"; var id: String { rawValue } }
+    enum Screen: String, CaseIterable, Identifiable { case mix = "Mischen", wall = "LED-Wand", light = "Licht", send = "Senden"; var id: String { rawValue } }
     @Published var screen = Screen.mix
     @Published var testPattern = false { didSet { push() } }
     /// Gehört zum Rechner, nicht zum Projekt: Eine fremde Datei soll nicht ungefragt Lampen schalten
-    @Published var sending = false { didSet { engine.light.set(sending: sending, dark: lightsOff); if !demo { UserDefaults.standard.set(sending, forKey: "dmx") } } }
-    @Published var lightsOff = false { didSet { engine.light.set(sending: sending, dark: lightsOff) } }
+    @Published var sending = false { didSet { applyLight(); if !demo { UserDefaults.standard.set(sending, forKey: "dmx") } } }
+    @Published var lightsOff = false { didSet { applyLight() } }
+    @Published var useUSB = false { didSet { applyLight(); store(useUSB, "dmxUSB") } }
+    @Published var usb = USBAdapter() { didSet { applyLight(); store(try? JSONEncoder().encode(usb), "dmxAdapter") } }
+
+    // Livebild an andere Programme und ins Netz. Gehört ebenfalls zum Rechner.
+    @Published var syphonOn = false { didSet {
+        guard syphonOn != oldValue else { return }
+        if !engine.outputs.setSyphon(syphonOn) { syphonOn = false; message = "Syphon ließ sich nicht starten." }
+        store(syphonOn, "syphon"); stayAwake()
+    } }
+    @Published var ndiOn = false { didSet {
+        guard ndiOn != oldValue else { return }
+        if !engine.outputs.setNDI(ndiOn) { ndiOn = false; message = "Für NDI fehlt die kostenlose NDI-Laufzeit. Du kannst sie unter „Senden“ laden." }
+        store(ndiOn, "ndi"); stayAwake()
+    } }
+    @Published private(set) var streaming = false
+    @Published var stream = StreamSettings() { didSet {
+        store(stream.server, "streamServer"); store(stream.kbps, "streamKbps"); store(stream.sound, "streamSound")
+        if stream.sound != oldValue.sound { applySound() }
+    } }
+    private var keyLoaded = false
+    private var awake: NSObjectProtocol?
     @Published var directStart = UserDefaults.standard.bool(forKey: "directStart") { didSet { if !demo { UserDefaults.standard.set(directStart, forKey: "directStart") } } }
     @Published var fileURL: URL?
     @Published var message: String?
@@ -70,7 +92,63 @@ final class AppState: ObservableObject {
         if demo { selection = CellRef(layer: 0, column: 3) }
         push()
         engine.start()
-        if !demo { sending = UserDefaults.standard.bool(forKey: "dmx") }
+        guard !demo else { return }
+        let d = UserDefaults.standard
+        if let a = d.data(forKey: "dmxAdapter").flatMap({ try? JSONDecoder().decode(USBAdapter.self, from: $0) }) { usb = a }
+        useUSB = d.bool(forKey: "dmxUSB")
+        sending = d.bool(forKey: "dmx")
+        stream = StreamSettings(server: d.string(forKey: "streamServer") ?? "", key: "", kbps: d.object(forKey: "streamKbps") as? Int ?? 6000, sound: d.bool(forKey: "streamSound"))
+        // Beobachter greifen in init nicht, deshalb erst danach einschalten
+        let on = (d.bool(forKey: "syphon"), d.bool(forKey: "ndi"))
+        DispatchQueue.main.async { [self] in
+            if on.0 { syphonOn = true }
+            if on.1, NDI.library != nil { ndiOn = true }
+        }
+    }
+
+    private func store(_ v: Any?, _ key: String) { if !demo { UserDefaults.standard.set(v, forKey: key) } }
+    private func applyLight() { engine.light.set(sending: sending, dark: lightsOff, usb: useUSB ? usb : nil) }
+
+    // MARK: Stream
+
+    /// Erst wenn der Schlüssel gebraucht wird, weil macOS dabei nach dem Schlüsselbund fragen kann
+    func loadStreamKey() {
+        guard !keyLoaded, !demo else { return }
+        keyLoaded = true
+        if stream.key.isEmpty { stream.key = KeyStore.load() }
+    }
+    func startStream() {
+        guard !streaming else { return }
+        if let p = stream.problem { message = p; return }
+        if !demo { KeyStore.save(stream.key) }
+        streaming = true
+        engine.outputs.setStream(stream)
+        applySound()
+        stayAwake()
+    }
+    func stopStream() {
+        guard streaming else { return }
+        streaming = false
+        engine.outputs.setStream(nil)
+        applySound()
+        stayAwake()
+    }
+    private func applySound() {
+        let sound = engine.outputs.streamer.sound
+        guard streaming, stream.sound else { sound.stop(); return }
+        AVCaptureDevice.requestAccess(for: .audio) { ok in
+            Task { @MainActor [weak self] in
+                guard let self, self.streaming, self.stream.sound else { return }
+                if !ok { self.stream.sound = false; self.message = "Flimmer darf den Ton nicht aufnehmen. Erlaube es unter Systemeinstellungen → Datenschutz & Sicherheit → Mikrofon." }
+                else if let p = sound.listen() { self.stream.sound = false; self.message = p }
+            }
+        }
+    }
+    /// Ohne das drosselt macOS die App, sobald ihr Fenster verdeckt ist
+    private func stayAwake() {
+        let wanted = streaming || syphonOn || ndiOn
+        if wanted, awake == nil { awake = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .idleSystemSleepDisabled], reason: "Livebild wird gesendet") }
+        if !wanted, let a = awake { ProcessInfo.processInfo.endActivity(a); awake = nil }
     }
 
     private func push() { engine.update(.init(project: project, preview: selection, blackout: blackout, testPattern: testPattern)) }

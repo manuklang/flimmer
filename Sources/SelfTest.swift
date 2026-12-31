@@ -24,6 +24,8 @@ enum SelfTest {
         logic()
         wall()
         light()
+        usb()
+        streaming()
         MainActor.assumeIsolated { operation() }
         do { try rendering(folder) } catch { check(false, "Metal: \(error)") }
         print(failures == 0 ? "Alles in Ordnung." : "\(failures) Fehler")
@@ -156,6 +158,140 @@ enum SelfTest {
         check(last == 0, "Beim Beenden gehen die Lampen aus")
     }
 
+    // MARK: USB-DMX
+
+    private static func usb() {
+        check(USBAdapter.proPacket([UInt8](repeating: 9, count: 512)).prefix(6) == [0x7E, 6, 1, 2, 0, 9] && USBAdapter.proPacket([UInt8](repeating: 9, count: 512)).count == 518, "USB Pro: Paketkopf")
+        var host: Int32 = -1, device: Int32 = -1
+        var name = [CChar](repeating: 0, count: 128)
+        guard openpty(&host, &device, &name, nil, nil) == 0 else { return check(false, "Pseudo-Anschluss") }
+        defer { close(host); close(device) }
+        _ = fcntl(host, F_SETFL, O_NONBLOCK)
+        var t = termios()
+        tcgetattr(device, &t); cfmakeraw(&t); tcsetattr(device, TCSANOW, &t)
+        var show = Lighting()
+        show.fixtures = [Fixture(name: "x", channels: [.open], universe: 3, address: 512)]
+        let e = LightEngine { .init(lighting: show, beat: 0, picture: []) }
+        e.set(sending: true, dark: false, usb: USBAdapter(path: String(cString: name), kind: .pro, universe: 3))
+        e.start()
+        var got: [UInt8] = []
+        func read(_ seconds: Double) {
+            let end = Date().addingTimeInterval(seconds)
+            var b = [UInt8](repeating: 0, count: 4096)
+            while Date() < end { let n = Darwin.read(host, &b, 4096); if n > 0 { got += b[0..<n] } else { usleep(1000) } }
+        }
+        read(0.5)
+        let lit = got.count >= 1036 && got[0] == 0x7E && got[516] == 255 && got[517] == 0xE7 && got[518] == 0x7E
+        check(lit, "USB Pro: Werte kommen am Adapter an (\(got.count) Bytes)\(e.problem.map { ", " + $0 } ?? "")")
+        let reader = DispatchQueue(label: "test"), done = DispatchSemaphore(value: 0)
+        reader.async { read(0.6); done.signal() }
+        e.stop()
+        done.wait()
+        check(got.count % 518 == 0 && got.suffix(518).dropFirst(5).dropLast().allSatisfy { $0 == 0 }, "USB Pro: Beim Beenden gehen die Lampen aus")
+        let gone = USBDMX(USBAdapter(path: "/dev/cu.gibtesnicht", kind: .open))
+        gone.send([1]); Thread.sleep(forTimeInterval: 0.1)
+        check(gone.problem == "USB-Adapter nicht gefunden", "USB: fehlender Adapter wird gemeldet")
+        gone.stop()
+    }
+
+    // MARK: Stream
+
+    private static func streaming() {
+        let v: [AMF] = [.string("connect"), .number(1), .object(["a": .bool(true), "b": .null, "c": .object(["d": .string("ü")])]), .null]
+        check(AMF.decode(v.flatMap(\.data)) == v && AMF.decode([3, 0, 1]) == [] && AMF.decode([2, 255, 255, 1]) == [], "AMF schreiben und lesen, auch Unsinn")
+        let yt = StreamAddress("rtmps://a.rtmps.youtube.com/live2")
+        check(yt?.port == 443 && yt?.app == "live2" && yt?.secure == true && StreamAddress("rtmp://1.2.3.4:1936/a/b")?.app == "a/b", "Streamadressen")
+        check(StreamAddress("http://x/y") == nil && StreamAddress("rtmp://x") == nil && StreamAddress("") == nil && StreamAddress("rtmp://x:99999/a") == nil, "Falsche Streamadressen")
+        let k = RTMPConnection.pack(type: 9, channel: 6, stream: 1, time: 0x1000000, [UInt8](repeating: 7, count: 300), chunk: 128)
+        check(k.count == 12 + 4 + 300 + 2 * 5 && Array(k[0..<16]) == [6, 255, 255, 255, 0, 1, 44, 9, 1, 0, 0, 0, 1, 0, 0, 0] && k[144] == 0xC6 && k[145] == 1, "RTMP-Abschnitte, auch nach fünf Stunden")
+        let a = StreamAudio()
+        let silence = a.packets(until: 1)
+        check(silence.count > 40 && silence.count <= 46 && silence.allSatisfy { $0.data.count > 2 && $0.data[0] == 0xAF }, "Stille als AAC: \(silence.count) Pakete je Sekunde")
+        // Falscher Server: Meldung statt Absturz, und Beenden klappt trotzdem
+        let s = Streamer()
+        s.start(StreamSettings(server: "rtmp://127.0.0.1:9/x", key: "k"))
+        Thread.sleep(forTimeInterval: 0.6)
+        if case .waiting(let why) = s.status.state { check(why.contains("lehnt"), "Stream: \(why)") } else { check(false, "Stream ohne Server: \(s.status.state)") }
+        s.stop()
+        check(s.status.state == .off, "Stream endet")
+    }
+
+    /// `Flimmer --streamtest <server> <schlüssel>`: sendet zehn Sekunden lang das Vorführbild
+    static func stream(to server: String, key: String) -> Bool {
+        var p = Project.starter()
+        p.height = 720
+        p.layers[0].active = 0; p.layers[2].active = 1
+        guard let e = try? Engine(.init(project: p, preview: nil)) else { return false }
+        e.start()
+        e.outputs.setStream(StreamSettings(server: server, key: key, kbps: 4500))
+        var good = false
+        for _ in 0..<24 {
+            Thread.sleep(forTimeInterval: 0.5)
+            let s = e.outputs.streamer.status
+            print(s, e.fps, "Bilder/s")
+            if case .live(let since) = s.state { good = true; if Date().timeIntervalSince(since) > 10 { break } }
+        }
+        e.outputs.stop()
+        Thread.sleep(forTimeInterval: 0.5)
+        return good
+    }
+
+    /// Syphon und NDI: senden und selbst wieder empfangen
+    private static func exchange(_ gpu: GPU, _ q: FrameRenderer) throws {
+        func quadrants(_ t: MTLTexture) -> Bool {
+            let px = gpu.read(t, queue: q.queue), w = t.width, h = t.height
+            return zip([(w / 4, h / 4), (w * 3 / 4, h / 4), (w / 4, h * 3 / 4), (w * 3 / 4, h * 3 / 4)], [[1.0, 0, 0], [0, 1, 0], [0, 0, 1], [1, 1, 1]])
+                .allSatisfy { p, c in zip(pixel(px, w, p.0, p.1), c).allSatisfy { abs($0 - $1) < 0.12 } }
+        }
+        func upright(_ i: LiveInput) -> MTLTexture? {
+            guard let t = i.texture, let cmd = q.queue.makeCommandBuffer() else { return nil }
+            let o = gpu.texture(t.width, t.height)
+            var u = Uniforms(); u.f.x = i.upsideDown ? 1 : 0
+            gpu.pass(cmd, o, "f_flip", [t], u)
+            cmd.commit()
+            return o
+        }
+        let big = try FrameRenderer(gpu: gpu, width: 640, height: 360)
+        let copy = big.queue.makeCommandBuffer()!
+        gpu.pass(copy, big.live, "f_copy", [q.live]); copy.commit(); copy.waitUntilCompleted()
+        let out = LiveOutputs(gpu)
+        func send() {
+            guard let cmd = big.queue.makeCommandBuffer() else { return }
+            out.encode(cmd, big.live, now: ProcessInfo.processInfo.systemUptime)
+            cmd.commit(); cmd.waitUntilCompleted()
+        }
+        // Wartet mit laufender Ereignisschleife, weil Syphon Mitteilungen darüber empfängt
+        func wait(_ seconds: Double, _ done: () -> Bool) -> Bool {
+            let end = Date().addingTimeInterval(seconds)
+            while Date() < end { send(); RunLoop.main.run(until: Date().addingTimeInterval(0.03)); if done() { return true } }
+            return false
+        }
+        check(out.setSyphon(true), "Syphon startet")
+        check(wait(5) { Syphon.servers().contains { $0.name == "Livebild" } }, "Syphon: Quelle erscheint in der Liste")
+        if let s = Syphon.servers().first(where: { $0.name == "Livebild" }) {
+            let r = Syphon.Receiver(s, device: gpu.device)
+            check(wait(5) { r.refresh(); return r.texture != nil } && out.syphonInUse, "Syphon: Verbindung steht")
+            check(wait(3) { r.refresh(); return upright(r).map(quadrants) ?? false }, "Syphon: Bild kommt richtig herum an")
+            // Zeile 0 der Fläche muss unten sein, sonst sehen andere Programme das Bild kopfstehend
+            check(r.texture.map { pixel(gpu.read($0, queue: q.queue), $0.width, $0.width / 4, $0.height / 4) }.map { $0[2] > 0.8 && $0[0] < 0.2 } ?? false, "Syphon: Zeile 0 ist unten")
+            r.close()
+        }
+        _ = out.setSyphon(false)
+        check(wait(3) { !Syphon.servers().contains { $0.name == "Livebild" } }, "Syphon: Quelle verschwindet")
+
+        guard NDI.library != nil else { print("        NDI-Laufzeit nicht installiert, Test übersprungen"); check(!out.setNDI(true), "NDI: fehlende Laufzeit wird gemeldet"); return }
+        check(out.setNDI(true), "NDI startet")
+        var name: String?
+        check(wait(15) { name = NDI.sources().first { $0.contains("(Flimmer)") }; return name != nil }, "NDI: Quelle erscheint im Netz")
+        if let name {
+            let r = NDI.Receiver(name: name, device: gpu.device)
+            check(wait(10) { r.refresh(); return r.texture != nil } && out.ndiViewers == 1, "NDI: Verbindung steht")
+            check(r.texture?.width == 640 && wait(3) { r.refresh(); return r.texture.map(quadrants) ?? false }, "NDI: Bild kommt richtig herum an")
+            r.close()
+        }
+        _ = out.setNDI(false)
+    }
+
     // MARK: Bedienung
 
     @MainActor private static func operation() {
@@ -264,7 +400,7 @@ enum SelfTest {
         m.slices = [Slice(name: "a", source: Area(x: 0.5, y: 0, w: 0.5, h: 0.5), target: Area(x: 3, y: 5, w: 10, h: 10)),
                     Slice(name: "b", target: Area(x: 20, y: 0, w: 36, h: 36), turn: 1)]
         let out = gpu.texture(64, 36), cmd = q.queue.makeCommandBuffer()!
-        gpu.place(cmd, out, q.live, Engine.placement(m, width: 64, height: 36))
+        gpu.place(cmd, out, q.live, m.placement(width: 64, height: 36))
         cmd.commit()
         let px = gpu.read(out, queue: q.queue)
         func near(_ x: Int, _ y: Int, _ c: [Double]) -> Bool { zip(pixel(px, 64, x, y), c).allSatisfy { abs($0 - $1) < 0.1 } }
@@ -275,7 +411,32 @@ enum SelfTest {
               "Schnitt liegt auf den Pixel genau")
         // Rot oben links, Grün oben rechts, Blau unten links, Weiß unten rechts; 90° im Uhrzeigersinn
         check(near(25, 5, [0, 0, 1]) && near(50, 5, [1, 0, 0]) && near(25, 30, [1, 1, 1]) && near(50, 30, [0, 1, 0]), "Drehung um 90°")
-        let empty = Engine.placement(Mapping(enabled: true), width: 1024, height: 768)
+        // Vier Ecken: Das Bild folgt dem Viereck, außerhalb bleibt es schwarz
+        var bend2: MTLCommandBuffer!
+        var warp = Mapping(enabled: true, width: 640, height: 360, slices: [Slice(name: "w", target: Area(x: 0, y: 0, w: 640, h: 360))])
+        check(warp.slices[0].move(corner: 0, to: Offset(x: 160, y: 40)) && warp.slices[0].move(corner: 1, to: Offset(x: -160, y: 40)) && warp.isWarped, "Ecken lassen sich verschieben")
+        let before = warp
+        check(!warp.slices[0].move(corner: 0, to: Offset(x: 900, y: 500)) && warp == before, "Umgeklapptes Viereck wird abgelehnt")
+        let unit = Quad.toUnit(warp.slices[0].quad)!
+        let ends = warp.slices[0].quad.map { p -> SIMD2<Double> in let h = unit * SIMD3(p.x, p.y, 1); return SIMD2(h.x / h.z, h.y / h.z) }
+        check(zip(ends, [SIMD2(0, 0), SIMD2(1, 0), SIMD2(1, 1), SIMD2(0, 1)]).allSatisfy { abs($0.x - $1.x) + abs($0.y - $1.y) < 1e-9 }, "Homographie trifft die Ecken")
+        let bent = gpu.texture(640, 360), bend = q.queue.makeCommandBuffer()!
+        gpu.place(bend, bent, q.live, warp.placement(width: 640, height: 360))
+        bend.commit()
+        let bp = gpu.read(bent, queue: q.queue)
+        func at(_ x: Int, _ y: Int, _ c: [Double]) -> Bool { zip(pixel(bp, 640, x, y), c).allSatisfy { abs($0 - $1) < 0.05 } }
+        check(at(20, 60, [0, 0, 0]) && at(620, 60, [0, 0, 0]) && at(320, 20, [0, 0, 0]) && at(200, 60, [1, 0, 0]) && at(440, 60, [0, 1, 0]) && at(20, 350, [0, 0, 1]) && at(620, 350, [1, 1, 1]),
+              "Vier Ecken: Bild liegt im Viereck")
+        // Bei einer schrägen Fläche liegt die Bildmitte im Schnittpunkt der Diagonalen: y = 40 + 320 / 3
+        check(at(300, 130, [1, 0, 0]) && at(300, 165, [0, 0, 1]) && abs(pixel(bp, 640, 300, 146)[0] - 0.5) < 0.15, "Vier Ecken: Perspektive statt bloßem Stauchen")
+        warp.slices[0].corners = [Offset(), Offset(), Offset(), Offset()]
+        gpu.place({ bend2 = q.queue.makeCommandBuffer()!; return bend2 }(), bent, q.live, warp.placement(width: 640, height: 360))
+        bend2.commit()
+        let sp = gpu.read(bent, queue: q.queue)
+        check(zip([(0, 0), (639, 0), (0, 359), (639, 359)], [[1.0, 0, 0], [0, 1, 0], [0, 0, 1], [1, 1, 1]]).allSatisfy { p, c in zip(pixel(sp, 640, p.0, p.1), c).allSatisfy { abs($0 - $1) < 0.05 } }, "Vier Ecken in Ruhe: Rand bleibt voll")
+        check((try? Project.decode({ var p = Project(); p.mapping = before; return p }().encoded()))?.mapping == before, "Ecken werden gesichert")
+        try exchange(gpu, q)
+        let empty = Mapping(enabled: true).placement(width: 1024, height: 768)
         check(empty.count == 1 && empty[0].target == Area(x: 0, y: 96, w: 1024, h: 576), "Ohne Schnitte: ganzes Bild statt Schwarz")
         let demo = Wall()
         let pattern = Mapping(enabled: true, slices: demo.slices(outputWidth: 1920, outputHeight: 1080)!)
