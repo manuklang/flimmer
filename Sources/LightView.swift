@@ -93,23 +93,7 @@ struct LightScreen: View {
 
     @ViewBuilder private var side: some View {
         VStack(alignment: .leading, spacing: 9) {
-            Heading("DMX")
-            Toggle("DMX senden", isOn: $app.sending)
-            Picker("Weg", selection: $app.useUSB) { Text("Art-Net").tag(false); Text("USB-Adapter").tag(true) }.pickerStyle(.segmented).labelsHidden()
-            if app.useUSB { USBSettings() } else {
-            TextField("IP-Adresse", text: $app.project.lighting.host, prompt: Text("alle im Netz")).textFieldStyle(.roundedBorder).help("IP-Adresse deines Art-Net-Adapters. Leer sendet an alle im Netz.")
-            TimelineView(.periodic(from: .now, by: 1)) { _ in
-                if ArtNet.address(app.project.lighting.host) == nil {
-                    note("Das ist keine gültige IP-Adresse, zum Beispiel 192.168.1.50.", true)
-                } else if let p = app.engine.light.problem {
-                    note(p + ". Prüfe Netzwerk und Adresse und ob Flimmer in den Systemeinstellungen auf das lokale Netzwerk zugreifen darf.", true)
-                } else if app.sending {
-                    note(app.project.lighting.fixtures.isEmpty ? "Noch keine Geräte, es wird nichts gesendet." : "Sendet 40-mal pro Sekunde.", false)
-                } else {
-                    note("Aus. Farben siehst du trotzdem in der Vorschau.", false)
-                }
-            }
-            }
+            DMXSettings()
             if let f = app.project.lighting.fixtures.first(where: { $0.id == selected }) {
                 Divider().padding(.vertical, 4)
                 FixtureEditor(fixture: Binding(get: { app.project.lighting.fixtures.first { $0.id == f.id } ?? f }, set: { v in
@@ -120,9 +104,6 @@ struct LightScreen: View {
                 }
             }
         }.font(.system(size: 12))
-    }
-    private func note(_ s: String, _ warn: Bool) -> some View {
-        Text(s).font(.system(size: 11)).foregroundStyle(warn ? Color.yellow : Look.dim).fixedSize(horizontal: false, vertical: true)
     }
 }
 
@@ -206,6 +187,35 @@ struct GroupCard: View {
             }
         }
         .font(.system(size: 12)).padding(12).panel()
+    }
+}
+
+/// DMX ein/aus und der Weg zu den Lampen. Steht im Bereich „Licht“ und in den Einstellungen.
+struct DMXSettings: View {
+    @EnvironmentObject var app: AppState
+    var body: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            Heading("DMX")
+            Toggle("DMX senden", isOn: $app.sending)
+            Picker("Weg", selection: $app.useUSB) { Text("Art-Net").tag(false); Text("USB-Adapter").tag(true) }.pickerStyle(.segmented).labelsHidden()
+            if app.useUSB { USBSettings() } else {
+            TextField("IP-Adresse", text: $app.project.lighting.host, prompt: Text("alle im Netz")).textFieldStyle(.roundedBorder).help("IP-Adresse deines Art-Net-Adapters. Leer sendet an alle im Netz.")
+            TimelineView(.periodic(from: .now, by: 1)) { _ in
+                if ArtNet.address(app.project.lighting.host) == nil {
+                    note("Das ist keine gültige IP-Adresse, zum Beispiel 192.168.1.50.", true)
+                } else if let p = app.engine.light.problem {
+                    note(p + ". Prüfe Netzwerk und Adresse und ob Flimmer in den Systemeinstellungen auf das lokale Netzwerk zugreifen darf.", true)
+                } else if app.sending {
+                    note(app.project.lighting.fixtures.isEmpty ? "Noch keine Geräte, es wird nichts gesendet." : "Sendet 40-mal pro Sekunde.", false)
+                } else {
+                    note("Aus. Farben siehst du trotzdem in der Vorschau.", false)
+                }
+            }
+            }
+        }.font(.system(size: 12))
+    }
+    private func note(_ s: String, _ warn: Bool) -> some View {
+        Text(s).font(.system(size: 11)).foregroundStyle(warn ? Color.yellow : Look.dim).fixedSize(horizontal: false, vertical: true)
     }
 }
 

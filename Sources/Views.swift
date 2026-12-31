@@ -22,8 +22,19 @@ struct Heading: View {
     var body: some View { Text(text).font(.system(size: 11, weight: .semibold)).foregroundStyle(Look.dim) }
 }
 
+struct Backdrop: View {
+    var body: some View {
+        ZStack {
+            LinearGradient(colors: [Color(red: 0.05, green: 0.06, blue: 0.13), Color(red: 0.1, green: 0.05, blue: 0.17)], startPoint: .topLeading, endPoint: .bottomTrailing)
+            RadialGradient(colors: [Look.cyan.opacity(0.16), .clear], center: .init(x: 0.25, y: 0.3), startRadius: 0, endRadius: 520)
+            RadialGradient(colors: [Look.violet.opacity(0.2), .clear], center: .init(x: 0.8, y: 0.35), startRadius: 0, endRadius: 560)
+        }.ignoresSafeArea()
+    }
+}
+
 struct RootView: View {
     @EnvironmentObject var app: AppState
+    @Environment(\.openWindow) private var openWindow
     var body: some View {
         VStack(spacing: 10) {
             TopBar(output: app.output)
@@ -45,19 +56,20 @@ struct RootView: View {
         .padding(.horizontal, 12).padding(.bottom, 12).padding(.top, 8)
         .frame(minWidth: 1080, minHeight: 680)
         .ignoresSafeArea(.container, edges: .top)
-        .background {
-            ZStack {
-                LinearGradient(colors: [Color(red: 0.05, green: 0.06, blue: 0.13), Color(red: 0.1, green: 0.05, blue: 0.17)], startPoint: .topLeading, endPoint: .bottomTrailing)
-                RadialGradient(colors: [Look.cyan.opacity(0.16), .clear], center: .init(x: 0.25, y: 0.3), startRadius: 0, endRadius: 520)
-                RadialGradient(colors: [Look.violet.opacity(0.2), .clear], center: .init(x: 0.8, y: 0.35), startRadius: 0, endRadius: 560)
-            }.ignoresSafeArea()
-        }
+        .background { Backdrop() }
         .preferredColorScheme(.dark)
         .tint(Look.cyan)
         .alert("Hinweis", isPresented: Binding(get: { app.message != nil }, set: { if !$0 { app.message = nil } })) {
             Button("OK") {}
         } message: { Text(app.message ?? "") }
         .onOpenURL { app.open($0) }
+        .onAppear {
+            // `--einstellungen licht` öffnet für Bilder gleich diese Seite
+            let args = CommandLine.arguments
+            guard let i = args.firstIndex(of: "--einstellungen") else { return }
+            if i + 1 < args.count, let t = SettingsTab(rawValue: args[i + 1]) { app.settingsTab = t }
+            openWindow(id: SettingsView.window)
+        }
         // Sonst landet der Tastaturfokus beim Start im BPM-Feld
         .onAppear { DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { NSApp.windows.forEach { $0.makeFirstResponder(nil) } } }
     }
@@ -66,6 +78,7 @@ struct RootView: View {
 struct TopBar: View {
     @EnvironmentObject var app: AppState
     @ObservedObject var output: OutputController
+    @Environment(\.openWindow) private var openWindow
     var body: some View {
         HStack(spacing: 12) {
             Text("Flimmer").font(.system(size: 15, weight: .bold))
@@ -96,6 +109,8 @@ struct TopBar: View {
                 }
             } label: { Label(output.active == nil ? "Ausgabe" : "Ausgabe läuft", systemImage: "display") }
                 .fixedSize().help("Livebild im Vollbild auf einem Bildschirm zeigen (⇧⌘F)")
+            Button { app.settingsTab = SettingsTab(app.screen); openWindow(id: SettingsView.window) } label: { Image(systemName: "gearshape") }
+                .help("Einstellungen (⌘,)").accessibilityLabel("Einstellungen")
         }
         .padding(.leading, 74)      // Platz für die Fensterknöpfe
         .frame(height: 30)

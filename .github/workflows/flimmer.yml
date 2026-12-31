@@ -58,6 +58,9 @@ jobs:
       - name: Bild Senden
         if: always()
         run: ./tools/screenshot.sh senden 1000 --senden
+      - name: Bild Einstellungen
+        if: always()
+        run: ./tools/screenshot.sh einstellungen 1000 --einstellungen ausgabe
       - name: Bild Ecken
         if: always()
         run: ./tools/screenshot.sh ecken 1000 --wall --ecken

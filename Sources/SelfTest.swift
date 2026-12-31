@@ -1,3 +1,4 @@
+import SwiftUI
 import AVFoundation
 import AppKit
 import Metal
@@ -320,6 +321,15 @@ enum SelfTest {
         check(app.output.active != nil || app.output.screens.isEmpty, "Ausgabe öffnet")
         app.output.close()
         check(app.output.active == nil, "Ausgabe schließt")
+        // Jede Seite einmal aufbauen: Ein fehlender Baustein fällt sonst erst beim Öffnen auf
+        for t in SettingsTab.allCases {
+            app.settingsTab = t
+            let v = NSHostingView(rootView: SettingsView().environmentObject(app))
+            v.frame = NSRect(x: 0, y: 0, width: 720, height: 640)
+            v.layoutSubtreeIfNeeded()
+            check(v.fittingSize.width > 300 && v.fittingSize.width <= 720, "Einstellungen: \(t.title)")
+        }
+        check(AppState.Screen.allCases.map { SettingsTab($0) } == [.mix, .wall, .light, .send], "Zahnrad öffnet die passende Seite")
     }
 
     // MARK: Bild

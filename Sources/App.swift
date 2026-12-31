@@ -63,6 +63,8 @@ struct FlimmerApp: App {
             .windowStyle(.hiddenTitleBar)
             .defaultSize(width: 1440, height: 900)
             .commands {
+                CommandGroup(replacing: .appSettings) { SettingsButton(app: app, title: "Einstellungen…").keyboardShortcut(",") }
+                CommandGroup(before: .toolbar) { ScreenMenu(app: app); Divider() }
                 CommandGroup(replacing: .newItem) {
                     Button("Neues Projekt") { app.new() }.keyboardShortcut("n")
                     Button("Öffnen…") { app.openPanel() }.keyboardShortcut("o")
@@ -84,7 +86,15 @@ struct FlimmerApp: App {
                         Button("Spalte \(c + 1) starten") { app.launchColumn(c) }.keyboardShortcut(KeyEquivalent(Character("\(c + 1)")))
                     }
                 }
+                CommandMenu("Clip") { ClipMenu(app: app) }
+                CommandMenu("Ausgabe") { OutputMenu(app: app, output: app.output) }
+                CommandMenu("Licht") { LightMenu(app: app) }
+                CommandMenu("Senden") { SendMenu(app: app) }
             }
+        Window("Einstellungen", id: SettingsView.window) { SettingsView().environmentObject(app) }
+            .defaultSize(width: 720, height: 640)
+            .windowResizability(.contentMinSize)
+            .commandsRemoved()      // Der Aufruf steht schon im Menü „Flimmer“
     }
 }
 
