@@ -1,0 +1,38 @@
+name: Flimmer (macOS)
+on:
+  push:
+    paths: ['Sources/**', 'Resources/**', 'build.sh', 'tools/*.sh', 'Info.plist', '.github/workflows/flimmer.yml']
+permissions:
+  contents: read
+concurrency:
+  group: flimmer-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bauen
+        run: |
+          set -o pipefail
+          ./build.sh 2>&1 | tee build.log || { grep -E 'error:' build.log | sort -u | head -40 | awk '{printf "%s%%0A", $0}' | sed 's/^/::error::/'; echo; exit 1; }
+      - name: Selbsttest
+        run: |
+          set -o pipefail
+          build/Flimmer.app/Contents/MacOS/Flimmer --selftest "$RUNNER_TEMP/test" 2>&1 | tee test.log || F=1
+          awk '{printf "%s%%0A", $0}' test.log | sed 's/^/::notice title=Selbsttest::/'; echo
+          exit ${F:-0}
+      # Bilder als Text in die Anmerkungen (je 4000 Zeichen), weil der Artefakt-Speicher des Kontos voll sein kann
+      - name: Bild LED-Wand
+        if: always()
+        run: ./tools/screenshot.sh wand 1000 --wall
+      - name: Bild Licht
+        if: always()
+        run: ./tools/screenshot.sh licht 1000 --light
+      - name: Bild Testbild
+        if: always()
+        run: ./tools/screenshot.sh testbild 420 --output --testbild
