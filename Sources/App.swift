@@ -9,6 +9,7 @@ enum Main {
         if let i = args.firstIndex(of: "--selftest") {
             exit(SelfTest.run(folder: i + 1 < args.count ? args[i + 1] : NSTemporaryDirectory()) ? 0 : 1)
         }
+        if let i = args.firstIndex(of: "--streamtest"), i + 2 < args.count { exit(SelfTest.stream(to: args[i + 1], key: args[i + 2]) ? 0 : 1) }
         FlimmerApp.main()
     }
 }
@@ -25,7 +26,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard Self.isOnAir() else { return .terminateNow }
         let a = NSAlert()
         a.messageText = "Die Ausgabe läuft noch"
-        a.informativeText = "Beim Beenden wird der Ausgabe-Bildschirm sofort schwarz bzw. zeigt den Schreibtisch."
+        a.informativeText = "Beim Beenden wird der Ausgabe-Bildschirm sofort schwarz bzw. zeigt den Schreibtisch, und ein laufender Stream endet."
         a.addButton(withTitle: "Weiterlaufen lassen")
         a.addButton(withTitle: "Beenden")
         return a.runModal() == .alertSecondButtonReturn ? .terminateNow : .terminateCancel
@@ -41,12 +42,13 @@ struct FlimmerApp: App {
         do {
             let state = try AppState(demo: CommandLine.arguments.contains("--demo"))
             _app = StateObject(wrappedValue: state)
-            AppDelegate.isOnAir = { MainActor.assumeIsolated { state.output.active != nil } }
+            AppDelegate.isOnAir = { MainActor.assumeIsolated { state.output.active != nil || state.streaming } }
             if CommandLine.arguments.contains("--wall") { state.screen = .wall }
             if CommandLine.arguments.contains("--light") { state.screen = .light }
+            if CommandLine.arguments.contains("--senden") { state.screen = .send }
             if CommandLine.arguments.contains("--testbild") { state.testPattern = true }
             if CommandLine.arguments.contains("--output") { DispatchQueue.main.asyncAfter(deadline: .now() + 2) { state.output.toggle() } }
-            AppDelegate.onQuit = { MainActor.assumeIsolated { state.writeAutosave(); state.output.close(); state.engine.light.stop() } }
+            AppDelegate.onQuit = { MainActor.assumeIsolated { state.writeAutosave(); state.output.close(); state.engine.outputs.stop(); state.engine.light.stop() } }
         } catch {
             let a = NSAlert()
             a.messageText = "Flimmer kann nicht starten"

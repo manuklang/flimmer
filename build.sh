@@ -7,15 +7,22 @@ APP=build/Flimmer.app
 rm -rf build
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" build/obj
 
+# Syphon ist Objective-C und wird fest eingebaut (Vendor/README.md)
+MIN=-mmacosx-version-min=13.0
+clang -c -O2 -w -fobjc-arc -arch arm64 -arch x86_64 $MIN -IVendor -include Vendor/Syphon/Syphon_Prefix.pch Vendor/Syphon/*.m Sources/SyphonBridge.m
+clang -c -O2 -w -arch arm64 -arch x86_64 $MIN -IVendor Vendor/Syphon/*.c
+mv ./*.o build/obj/
+
 PIDS=()
 for ARCH in arm64 x86_64; do
-  swiftc -O -swift-version 5 -parse-as-library -target "$ARCH-apple-macos13.0" Sources/*.swift -o "build/obj/Flimmer-$ARCH" &
+  swiftc -O -swift-version 5 -parse-as-library -import-objc-header Sources/SyphonBridge.h -target "$ARCH-apple-macos13.0" Sources/*.swift build/obj/*.o -framework Cocoa -framework IOSurface -framework Metal -o "build/obj/Flimmer-$ARCH" &
   PIDS+=($!)
 done
 for P in "${PIDS[@]}"; do wait "$P"; done
 lipo -create build/obj/Flimmer-arm64 build/obj/Flimmer-x86_64 -output "$APP/Contents/MacOS/Flimmer"
 cp Info.plist "$APP/Contents/Info.plist"
 cp Resources/*.metal "$APP/Contents/Resources/"
+cp Vendor/Syphon/License.txt "$APP/Contents/Resources/Syphon-Lizenz.txt"
 
 # Die App zeichnet ihr Symbol selbst
 ICONSET=build/obj/AppIcon.iconset

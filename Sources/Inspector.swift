@@ -69,6 +69,9 @@ struct ClipSettings: View {
             if [.pulse, .float, .glitch].contains(clip.params.motion) { SliderRow(title: "Stärke", value: $clip.params.amount) }
             SliderRow(title: "Größe", value: $clip.params.scale, range: 0.1...3)
             Toggle("Bild füllen", isOn: $clip.params.fill).help("Schneidet Ränder ab, statt schwarze Balken zu zeigen")
+            if clip.source.isLiveInput {
+                Toggle("Auf den Kopf stellen", isOn: Binding(get: { clip.params.flip ?? false }, set: { clip.params.flip = $0 ? true : nil })).help("Falls das andere Programm falsch herum sendet")
+            }
             SliderRow(title: "Tempo", value: $clip.params.speed, range: 0...3)
             if clip.source.isVideo { SliderRow(title: "Ton", value: $clip.params.volume) }
         }

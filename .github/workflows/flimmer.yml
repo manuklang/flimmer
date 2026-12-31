@@ -2,7 +2,7 @@ name: Flimmer (macOS)
 on:
   push:
     branches-ignore: [main]
-    paths: ['Sources/**', 'Resources/**', 'build.sh', 'tools/*.sh', 'Info.plist', '.github/workflows/flimmer.yml']
+    paths: ['Sources/**', 'Resources/**', 'Vendor/**', 'build.sh', 'tools/*.sh', 'Info.plist', '.github/workflows/flimmer.yml']
 permissions:
   contents: read
 concurrency:
@@ -11,12 +11,19 @@ concurrency:
 jobs:
   build:
     runs-on: macos-15
-    timeout-minutes: 15
+    timeout-minutes: 25
     defaults:
       run:
         shell: bash
     steps:
       - uses: actions/checkout@v4
+      # Gegenstellen für die Tests: ffmpeg als RTMP-Server, NDI-Laufzeit vom Hersteller (nur entpackt, nicht mitgeliefert)
+      - name: Gegenstellen laden
+        run: |
+          (brew install --quiet ffmpeg >"$RUNNER_TEMP/brew.log" 2>&1; echo $? >"$RUNNER_TEMP/brew.done") &
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/ndi.pkg" https://downloads.ndi.tv/SDK/NDI_SDK_Mac/libNDI_for_Mac.pkg && pkgutil --expand-full "$RUNNER_TEMP/ndi.pkg" "$RUNNER_TEMP/ndi" || true
+          LIB=$(find "$RUNNER_TEMP/ndi" -name 'libndi.dylib' 2>/dev/null | head -1)
+          [ -n "$LIB" ] && echo "NDI_RUNTIME_DIR_V6=$(dirname "$LIB")" >>"$GITHUB_ENV" || echo "::warning title=NDI::Laufzeit nicht geladen"
       - name: Bauen
         run: |
           set -o pipefail
@@ -27,17 +34,33 @@ jobs:
           build/Flimmer.app/Contents/MacOS/Flimmer --selftest "$RUNNER_TEMP/test" 2>&1 | tee test.log || F=1
           awk '{printf "%s%%0A", $0}' test.log | sed 's/^/::notice title=Selbsttest::/'; echo
           exit ${F:-0}
+      - name: Stream
+        run: |
+          for i in $(seq 120); do [ -f "$RUNNER_TEMP/brew.done" ] && break; sleep 2; done
+          command -v ffmpeg || { echo "::error title=Stream::ffmpeg fehlt: $(tail -c 500 "$RUNNER_TEMP/brew.log" | tr '\n' ' ')"; exit 1; }
+          ffmpeg -loglevel warning -listen 1 -i rtmp://127.0.0.1:1935/live/test -c copy -y stream.mkv 2>server.log & SERVER=$!
+          sleep 1
+          build/Flimmer.app/Contents/MacOS/Flimmer --streamtest rtmp://127.0.0.1:1935/live test >client.log 2>&1 || F=1
+          for i in $(seq 10); do kill -0 $SERVER 2>/dev/null || break; sleep 1; done
+          kill -INT $SERVER 2>/dev/null && echo "::warning title=Stream::Server lief nach dem Abmelden weiter"; wait $SERVER || true
+          ffprobe -v error -count_packets -show_entries stream=codec_name,profile,width,height,sample_rate,channels,nb_read_packets,color_space:format=duration -of compact stream.mkv >probe.txt 2>&1 || F=1
+          ffmpeg -v error -i stream.mkv -f null - 2>decode.txt || F=1
+          [ -s decode.txt ] && F=1
+          grep -q 'codec_name=h264' probe.txt && grep -q 'codec_name=aac' probe.txt || F=1
+          { cat probe.txt; echo "Dekodierfehler: $(wc -l <decode.txt)"; head -5 decode.txt; tail -4 client.log; tail -5 server.log; } | awk '{printf "%s%%0A", $0}' | sed 's/^/::notice title=Stream::/'; echo
+          ffmpeg -v error -ss 5 -i stream.mkv -frames:v 1 -y /tmp/stream.png && tools/annotate.sh /tmp/stream.png 420 || true
+          exit ${F:-0}
       - name: DMG
         run: |
           set -o pipefail
           ./tools/dmg.sh 2>&1 | tee dmg.log | tail -1 | sed 's/^/::notice title=DMG::/' || { cat dmg.log; exit 1; }
       # Bilder als Text in die Anmerkungen (je 4000 Zeichen), weil der Artefakt-Speicher des Kontos voll sein kann
-      - name: Bild LED-Wand
+      - name: Bild Senden
         if: always()
-        run: ./tools/screenshot.sh wand 1000 --wall
+        run: ./tools/screenshot.sh senden 1000 --senden
+      - name: Bild Ecken
+        if: always()
+        run: ./tools/screenshot.sh ecken 1000 --wall --ecken
       - name: Bild Licht
         if: always()
-        run: ./tools/screenshot.sh licht 1000 --light
-      - name: Bild Testbild
-        if: always()
-        run: ./tools/screenshot.sh testbild 420 --output --testbild
+        run: ./tools/screenshot.sh licht 800 --light

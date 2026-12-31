@@ -30,6 +30,7 @@ struct RootView: View {
             switch app.screen {
             case .wall: WallScreen()
             case .light: LightScreen()
+            case .send: SendScreen()
             case .mix: HStack(alignment: .top, spacing: 10) {
                 LibraryView().frame(width: 190)
                 VStack(spacing: 10) {
@@ -74,6 +75,9 @@ struct TopBar: View {
                 .pickerStyle(.segmented).labelsHidden().fixedSize()
             Spacer()
             if app.sending { Label("DMX", systemImage: "lightbulb.fill").font(.system(size: 11)).foregroundStyle(Look.cyan).help("Flimmer sendet Lichtdaten") }
+            if app.syphonOn { Text("Syphon").font(.system(size: 11)).foregroundStyle(Look.cyan).help("Das Livebild geht an andere Programme") }
+            if app.ndiOn { Text("NDI").font(.system(size: 11)).foregroundStyle(Look.cyan).help("Das Livebild geht ins Netzwerk") }
+            if app.streaming { StreamBadge() }
             if app.testPattern { Label("Testbild", systemImage: "squareshape.split.3x3").font(.system(size: 11)).foregroundStyle(.yellow) }
             TimelineView(.periodic(from: .now, by: 1)) { _ in
                 Text("\(app.engine.fps) Bilder/s").font(.system(size: 11).monospacedDigit()).foregroundStyle(Look.dim)
@@ -119,6 +123,7 @@ struct ClipImage: View {
         Color.black
             .overlay { if let image { Image(decorative: image, scale: 1).resizable().aspectRatio(contentMode: whole ? .fit : .fill) } }
             .overlay {
+                if clip.source.isLiveInput { Image(systemName: "dot.radiowaves.left.and.right").font(.system(size: 18)).foregroundStyle(Look.cyan) }
                 if clip.source.isMissing {
                     ZStack { Color.black.opacity(0.6); Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow) }
                 }
@@ -167,6 +172,7 @@ struct LibraryView: View {
                         .frame(maxWidth: .infinity, minHeight: 70)
                         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.white.opacity(0.16), style: .init(lineWidth: 1, dash: [4])))
                 }
+                InputButton()
                 LazyVGrid(columns: columns, spacing: 8) {
                     ForEach(app.project.library) { c in
                         tile(c, token: "lib:\(c.id.uuidString)")

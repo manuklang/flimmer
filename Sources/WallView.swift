@@ -28,8 +28,9 @@ extension Binding where Value == Int {
 struct WallScreen: View {
     enum Tab: String, CaseIterable, Identifiable { case data = "Daten", power = "Strom", output = "Ausgabesignal"; var id: String { rawValue } }
     @EnvironmentObject var app: AppState
-    @State private var tab = Tab.data
+    @State private var tab = CommandLine.arguments.contains("--ecken") ? Tab.output : .data
     @State private var slice: UUID?
+    @State private var warping = CommandLine.arguments.contains("--ecken")
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
@@ -41,13 +42,24 @@ struct WallScreen: View {
                     if tab != .output { Button("Plan sichern…") { savePlan() }.help("Verkabelungsplan als PNG für den Aufbau") }
                 }
                 Group {
-                    if tab == .output { OutputCanvas(selected: $slice) } else { WallPlan(wall: app.project.wall, power: tab == .power) }
+                    if tab == .output { OutputCanvas(selected: $slice, warping: warping) } else { WallPlan(wall: app.project.wall, power: tab == .power) }
                 }.frame(maxWidth: .infinity, maxHeight: .infinity)
                 footer.font(.system(size: 12)).foregroundStyle(Look.dim).frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(14).frame(maxHeight: .infinity).panel()
-            ScrollView { OutputSettings(selected: $slice, showOutput: { tab = .output }).padding(14) }.frame(width: 262).frame(maxHeight: .infinity).panel()
+            ScrollView { OutputSettings(selected: $slice, warping: $warping, showOutput: { tab = .output }).padding(14) }.frame(width: 262).frame(maxHeight: .infinity).panel()
         }
+        .onAppear(perform: showCorners)
+    }
+
+    /// `--ecken` zeigt für Bilder gleich einen verzogenen Schnitt
+    private func showCorners() {
+        guard warping, slice == nil, !app.project.mapping.slices.isEmpty else { return }
+        app.project.mapping.slices[0] = Slice(name: "Projektion", target: Area(x: 160, y: 100, w: 1600, h: 880))
+        slice = app.project.mapping.slices[0].id
+        app.project.mapping.slices.removeLast(app.project.mapping.slices.count - 1)
+        _ = app.project.mapping.slices[0].move(corner: 0, to: Offset(x: 180, y: 60))
+        _ = app.project.mapping.slices[0].move(corner: 1, to: Offset(x: -60, y: -40))
     }
 
     private var settings: some View {
@@ -176,45 +188,77 @@ struct WallPlan: View {
 struct OutputCanvas: View {
     @EnvironmentObject var app: AppState
     @Binding var selected: UUID?
+    let warping: Bool
     @State private var image: CGImage?
-    @State private var grab: (id: UUID, x: Double, y: Double)?
+    @State private var grab: (id: UUID, corner: Int?, x: Double, y: Double)?
 
     var body: some View {
         let m = app.project.mapping
         GeometryReader { geo in
             let k = min(geo.size.width / Double(m.width), geo.size.height / Double(m.height))
             ZStack(alignment: .topLeading) {
-                Color.black
-                if let image { Image(decorative: image, scale: 1).resizable() }
-                ForEach(m.enabled ? m.slices : []) { s in
-                    Rectangle().strokeBorder(selected == s.id ? Look.cyan : .white.opacity(0.4), lineWidth: selected == s.id ? 2 : 1)
-                        .contentShape(Rectangle())
-                        .frame(width: max(2, s.target.w * k), height: max(2, s.target.h * k))
-                        .offset(x: s.target.x * k, y: s.target.y * k)
-                        .gesture(DragGesture(minimumDistance: 0).onChanged { g in
-                            if grab?.id != s.id { grab = (s.id, s.target.x, s.target.y); selected = s.id }
-                            guard let grab, let i = app.project.mapping.slices.firstIndex(where: { $0.id == s.id }), abs(g.translation.width) + abs(g.translation.height) > 3 else { return }
-                            app.project.mapping.slices[i].target.x = (grab.x + g.translation.width / k).rounded()
-                            app.project.mapping.slices[i].target.y = (grab.y + g.translation.height / k).rounded()
-                        }.onEnded { _ in grab = nil })
+                ZStack(alignment: .topLeading) {
+                    Color.black
+                    if let image { Image(decorative: image, scale: 1).resizable() }
+                    ForEach(m.enabled ? m.slices : []) { s in
+                        let shape = QuadShape(points: s.quad.map { CGPoint(x: $0.x * k, y: $0.y * k) })
+                        shape.stroke(selected == s.id ? Look.cyan : .white.opacity(0.4), lineWidth: selected == s.id ? 2 : 1)
+                            .contentShape(shape)
+                            .gesture(DragGesture(minimumDistance: 0).onChanged { g in
+                                if grab?.id != s.id { grab = (s.id, nil, s.target.x, s.target.y); selected = s.id }
+                                guard let grab, let i = index(s), abs(g.translation.width) + abs(g.translation.height) > 3 else { return }
+                                app.project.mapping.slices[i].target.x = (grab.x + g.translation.width / k).rounded()
+                                app.project.mapping.slices[i].target.y = (grab.y + g.translation.height / k).rounded()
+                            }.onEnded { _ in grab = nil })
+                    }
+                }
+                .frame(width: Double(m.width) * k, height: Double(m.height) * k)
+                .clipped()
+                // Griffe liegen über allem und dürfen über den Rand ragen
+                if warping, m.enabled, let s = m.slices.first(where: { $0.id == selected }) {
+                    ForEach(0..<4, id: \.self) { c in handle(s, c, k) }
                 }
             }
             .frame(width: Double(m.width) * k, height: Double(m.height) * k)
-            .clipped()
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        .padding(12)
         .task(id: m) {
             if image != nil { try? await Task.sleep(nanoseconds: 60_000_000) }
             guard !Task.isCancelled else { return }
-            let img = await Task.detached(priority: .userInitiated) { TestPattern.make(m) }.value
+            let img = await Task.detached(priority: .userInitiated) { [engine = app.engine] in engine.patternImage(m) }.value
             if !Task.isCancelled { image = img }
         }
     }
+
+    private func index(_ s: Slice) -> Int? { app.project.mapping.slices.firstIndex { $0.id == s.id } }
+
+    private func handle(_ s: Slice, _ c: Int, _ k: Double) -> some View {
+        let p = s.quad[c]
+        return Circle().fill(Look.cyan).overlay(Circle().strokeBorder(.white, lineWidth: 2)).frame(width: 14, height: 14)
+            .padding(6).contentShape(Rectangle())
+            .offset(x: p.x * k - 13, y: p.y * k - 13)
+            .gesture(DragGesture(minimumDistance: 0, coordinateSpace: .global).onChanged { g in
+                let o = s.corners?[c] ?? Offset()
+                if grab?.corner != c { grab = (s.id, c, o.x, o.y) }
+                guard let grab, let i = index(s) else { return }
+                _ = app.project.mapping.slices[i].move(corner: c, to: Offset(x: (grab.x + g.translation.width / k).rounded(), y: (grab.y + g.translation.height / k).rounded()))
+            }.onEnded { _ in grab = nil })
+            .accessibilityLabel("Ecke \(OutputSettings.corners[c])")
+    }
+}
+
+struct QuadShape: Shape {
+    let points: [CGPoint]
+    func path(in rect: CGRect) -> Path { Path { p in p.addLines(points); p.closeSubpath() } }
 }
 
 struct OutputSettings: View {
     @EnvironmentObject var app: AppState
     @Binding var selected: UUID?
+    @Binding var warping: Bool
+    @State private var corner = 0
+    static let corners = ["oben links", "oben rechts", "unten rechts", "unten links"]
     let showOutput: () -> Void
 
     var body: some View {
@@ -246,7 +290,7 @@ struct OutputSettings: View {
                 Heading("Schnitte")
                 Spacer()
                 Button {
-                    let s = Slice(name: "Schnitt \(m.slices.count + 1)", target: Area(x: 0, y: 0, w: Double(m.width) / 2, h: Double(m.height) / 2))
+                    let s = Slice(name: "Schnitt \(m.slices.count + 1)", target: Area(x: 0, y: 0, w: Double(m.width) / (m.slices.isEmpty ? 1 : 2), h: Double(m.height) / (m.slices.isEmpty ? 1 : 2)))
                     app.project.mapping.slices.append(s)
                     app.project.mapping.enabled = true
                     selected = s.id
@@ -285,12 +329,29 @@ struct OutputSettings: View {
         NumberRow(title: "Breite", value: b.target.w, range: 1...8192, unit: "px")
         NumberRow(title: "Höhe", value: b.target.h, range: 1...8192, unit: "px")
         Picker("Drehung", selection: b.turn) { Text("0°").tag(0); Text("90°").tag(1); Text("180°").tag(2); Text("270°").tag(3) }
+        Toggle("Ecken verziehen", isOn: Binding(get: { warping }, set: { warping = $0; if $0 { showOutput() } })).help("Zeigt Griffe an den vier Ecken, zum Ausgleichen schräger Projektion")
+        if warping {
+            Picker("Ecke", selection: $corner) { ForEach(0..<4, id: \.self) { Text(Self.corners[$0]).tag($0) } }
+            NumberRow(title: "nach rechts", value: offset(b, \.x), range: -8192...8192, unit: "px")
+            NumberRow(title: "nach unten", value: offset(b, \.y), range: -8192...8192, unit: "px")
+        }
+        if s.corners != nil {
+            Button("Ecken zurücksetzen") { b.wrappedValue.corners = nil }
+            Text("Mit verzogenen Ecken ist das Bild nicht mehr pixelgenau. Für LED-Wände gerade lassen.").font(.system(size: 11)).foregroundStyle(Look.dim)
+        }
         Heading("Ausschnitt des Livebilds")
         percent("Links", b.source.x, 0...1)
         percent("Oben", b.source.y, 0...1)
         percent("Breite", b.source.w, 0.01...1)
         percent("Höhe", b.source.h, 0.01...1)
         Button("Schnitt entfernen", role: .destructive) { app.project.mapping.slices.removeAll { $0.id == s.id }; selected = nil }
+    }
+    private func offset(_ s: Binding<Slice>, _ axis: WritableKeyPath<Offset, Double>) -> Binding<Double> {
+        Binding(get: { s.wrappedValue.corners?[corner][keyPath: axis] ?? 0 }, set: { v in
+            var o = s.wrappedValue.corners?[corner] ?? Offset(), n = s.wrappedValue
+            o[keyPath: axis] = v
+            if n.move(corner: corner, to: o) { s.wrappedValue = n }
+        })
     }
     private func percent(_ t: String, _ v: Binding<Double>, _ r: ClosedRange<Double>) -> some View {
         NumberRow(title: t, value: Binding(get: { v.wrappedValue * 100 }, set: { v.wrappedValue = $0 / 100 }), range: (r.lowerBound * 100)...(r.upperBound * 100), unit: "%", digits: 2)

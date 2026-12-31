@@ -1,4 +1,5 @@
 import AVFoundation
+import CoreGraphics
 import Foundation
 import Metal
 import QuartzCore
@@ -46,6 +47,7 @@ final class Engine {
 
     let gpu: GPU
     let thumbnails: Thumbnails
+    let outputs: LiveOutputs
     private let work = DispatchQueue(label: "flimmer.render", qos: .userInteractive)
     private let lock = NSLock()
     private let inFlight = DispatchSemaphore(value: 2)
@@ -54,6 +56,7 @@ final class Engine {
     private var last = CACurrentMediaTime()
     private var pattern: (mapping: Mapping, texture: MTLTexture)?
     private let average: MTLTexture
+    private let patternQueue: MTLCommandQueue?
     private(set) lazy var light = LightEngine { [unowned self] in
         locked { .init(lighting: snapshot.project.lighting, beat: beatClock, picture: picture) }
     }
@@ -72,6 +75,8 @@ final class Engine {
         gpu = try GPU()
         thumbnails = try Thumbnails(gpu)
         average = gpu.texture(16, 9)
+        outputs = LiveOutputs(gpu)
+        patternQueue = gpu.device.makeCommandQueue()
         snapshot = s
         renderer = try FrameRenderer(gpu: gpu, width: s.project.height * 16 / 9, height: s.project.height)
     }
@@ -124,6 +129,7 @@ final class Engine {
             }
             cmd.present(d)
         }
+        outputs.encode(cmd, renderer.live, now: now)
         if s.project.lighting.groups.contains(where: { $0.mode == .picture }) { sample(cmd, renderer.live) }
         cmd.addCompletedHandler { [inFlight] _ in inFlight.signal() }
         cmd.commit()
@@ -133,21 +139,22 @@ final class Engine {
         let m = s.project.mapping
         if s.testPattern {
             if pattern?.mapping != m, let img = TestPattern.make(m), let t = gpu.upload(img, queue: r.queue) { pattern = (m, t) }
-            if let pattern { gpu.pass(cmd, target, "f_copy", [pattern.texture]) }
+            guard let pattern else { return }
+            if m.isWarped { gpu.place(cmd, target, pattern.texture, m.patternPlacement(width: Double(target.width), height: Double(target.height))) }
+            else { gpu.pass(cmd, target, "f_copy", [pattern.texture]) }
             return
         }
-        gpu.place(cmd, target, r.live, Self.placement(m, width: target.width, height: target.height))
+        gpu.place(cmd, target, r.live, m.placement(width: Double(target.width), height: Double(target.height)))
     }
 
-    /// Ohne Schnitte: ganzes Bild, mittig in 16:9
-    static func placement(_ m: Mapping, width: Int, height: Int) -> [(source: Area, target: Area, turn: Int)] {
-        let w = Double(width), h = Double(height)
-        guard m.enabled, !m.slices.isEmpty else {
-            let k = min(w / 16, h / 9)
-            return [(Area(), Area(x: (w - 16 * k) / 2, y: (h - 9 * k) / 2, w: 16 * k, h: 9 * k), 0)]
-        }
-        let kx = w / Double(m.width), ky = h / Double(m.height)
-        return m.slices.map { ($0.source, Area(x: $0.target.x * kx, y: $0.target.y * ky, w: $0.target.w * kx, h: $0.target.h * ky), $0.turn) }
+    /// Testbild samt verzogener Ecken, für die Ansicht im Fenster. Nicht auf dem Hauptthread aufrufen.
+    func patternImage(_ m: Mapping) -> CGImage? {
+        guard let flat = TestPattern.make(m) else { return nil }
+        guard m.isWarped, let q = patternQueue, let t = gpu.upload(flat, queue: q), let cmd = q.makeCommandBuffer() else { return flat }
+        let out = gpu.texture(m.width, m.height)
+        gpu.place(cmd, out, t, m.patternPlacement(width: Double(m.width), height: Double(m.height)))
+        cmd.commit()
+        return gpu.image(out, queue: q)
     }
 
     /// Verkleinert das Livebild auf 16×9 Farben für das Licht

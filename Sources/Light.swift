@@ -261,8 +261,9 @@ final class LightEngine {
     private let input: () -> Input
     private var timer: DispatchSourceTimer?
     private var target: (host: String, universes: Set<Int>)?     // nur auf `work`
+    private var serial: USBDMX?                                  // nur auf `work`
     // durch `lock` geschützt
-    private var _sending = false, _dark = false
+    private var _sending = false, _dark = false, _usb: USBAdapter?
     private var _colors: [UUID: SIMD3<Double>] = [:]
     private var _problem: String?
 
@@ -271,7 +272,8 @@ final class LightEngine {
     private func locked<T>(_ body: () -> T) -> T { lock.lock(); defer { lock.unlock() }; return body() }
     var colors: [UUID: SIMD3<Double>] { locked { _colors } }
     var problem: String? { locked { _problem } }
-    func set(sending: Bool, dark: Bool) { locked { _sending = sending; _dark = dark } }
+    /// Mit `usb` gehen die Werte an den Adapter, sonst als Art-Net ins Netz
+    func set(sending: Bool, dark: Bool, usb: USBAdapter? = nil) { locked { _sending = sending; _dark = dark; _usb = usb } }
 
     func start() {
         let t = DispatchSource.makeTimerSource(flags: .strict, queue: work)
@@ -282,11 +284,20 @@ final class LightEngine {
     }
 
     private func tick() {
-        let (sending, dark) = locked { (_sending, _dark) }
+        let (sending, dark, usb) = locked { (_sending, _dark, _usb) }
         let i = input()
         let r = Light.compute(i.lighting, time: ProcessInfo.processInfo.systemUptime, beat: i.beat, picture: i.picture, dark: dark)
         locked { _colors = r.colors }
         guard sending else { release(); return }
+        if let usb {
+            releaseNet()
+            if serial?.adapter != usb { serial?.stop(); serial = USBDMX(usb) }
+            serial!.send(r.universes[usb.universe] ?? [UInt8](repeating: 0, count: 512))
+            let p = serial!.problem
+            locked { _problem = p }
+            return
+        }
+        releaseSerial()
         let host = i.lighting.host
         // Nach Umpatchen oder neuer Adresse nichts Leuchtendes zurücklassen
         if let old = target {
@@ -300,7 +311,11 @@ final class LightEngine {
     private func zero(_ universes: Set<Int>, _ host: String) {
         for _ in 0..<3 { _ = net.send(Dictionary(uniqueKeysWithValues: universes.map { ($0, [UInt8](repeating: 0, count: 512)) }), host: host) }
     }
-    private func release() {
+    private func release() { releaseNet(); releaseSerial() }
+    private func releaseSerial() {
+        if let s = serial { s.stop(); serial = nil; locked { _problem = nil } }
+    }
+    private func releaseNet() {
         if let t = target { zero(t.universes, t.host); target = nil; locked { _problem = nil } }
     }
     /// Lampen aus und anhalten; wartet, bis die Pakete draußen sind
