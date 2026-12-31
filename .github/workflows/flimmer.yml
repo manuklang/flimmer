@@ -23,11 +23,26 @@ jobs:
           (brew install --quiet ffmpeg >"$RUNNER_TEMP/brew.log" 2>&1; echo $? >"$RUNNER_TEMP/brew.done") &
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/ndi.pkg" https://downloads.ndi.tv/SDK/NDI_SDK_Mac/libNDI_for_Mac.pkg && pkgutil --expand-full "$RUNNER_TEMP/ndi.pkg" "$RUNNER_TEMP/ndi" || true
           LIB=$(find "$RUNNER_TEMP/ndi" -name 'libndi.dylib' 2>/dev/null | head -1)
+          # macOS fragt vor der Suche im Netz um Erlaubnis, hier antwortet niemand. Deshalb den eigenen Rechner fest eintragen.
+          mkdir -p "$RUNNER_TEMP/ndi-config" && echo '{"ndi":{"networks":{"ips":"127.0.0.1"}}}' >"$RUNNER_TEMP/ndi-config/ndi-config.v1.json"
+          echo "NDI_CONFIG_DIR=$RUNNER_TEMP/ndi-config" >>"$GITHUB_ENV"
           [ -n "$LIB" ] && echo "NDI_RUNTIME_DIR_V6=$(dirname "$LIB")" >>"$GITHUB_ENV" || echo "::warning title=NDI::Laufzeit nicht geladen"
       - name: Bauen
         run: |
           set -o pipefail
           ./build.sh 2>&1 | tee build.log || { grep -E 'error:' build.log | sort -u | head -40 | awk '{printf "%s%%0A", $0}' | sed 's/^/::error::/'; echo; exit 1; }
+      # Vor dem Selbsttest: Danach verdeckt die Frage nach dem lokalen Netzwerk das Fenster
+      # Bilder als Text in die Anmerkungen (je 4000 Zeichen), weil der Artefakt-Speicher des Kontos voll sein kann
+      - name: Bild Senden
+        run: ./tools/screenshot.sh senden 1000 --senden
+      - name: Bild Einstellungen
+        run: ./tools/screenshot.sh einstellungen 1000 --einstellungen ausgabe
+      - name: Bild Ecken
+        run: ./tools/screenshot.sh ecken 1000 --wall --ecken
+      - name: Bild Licht
+        run: ./tools/screenshot.sh licht 1000 --light
+      - name: Bild Mischen
+        run: ./tools/screenshot.sh mischen 1000
       - name: Selbsttest
         run: |
           set -o pipefail
@@ -54,19 +69,3 @@ jobs:
         run: |
           set -o pipefail
           ./tools/dmg.sh 2>&1 | tee dmg.log | tail -1 | sed 's/^/::notice title=DMG::/' || { cat dmg.log; exit 1; }
-      # Bilder als Text in die Anmerkungen (je 4000 Zeichen), weil der Artefakt-Speicher des Kontos voll sein kann
-      - name: Bild Senden
-        if: always()
-        run: ./tools/screenshot.sh senden 1000 --senden
-      - name: Bild Einstellungen
-        if: always()
-        run: ./tools/screenshot.sh einstellungen 1000 --einstellungen ausgabe
-      - name: Bild Ecken
-        if: always()
-        run: ./tools/screenshot.sh ecken 1000 --wall --ecken
-      - name: Bild Licht
-        if: always()
-        run: ./tools/screenshot.sh licht 1000 --light
-      - name: Bild Mischen
-        if: always()
-        run: ./tools/screenshot.sh mischen 1000
