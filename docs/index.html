@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flimmer: VJ-App für den Mac</title>
+<meta name="description" content="Videos und Live-Effekte mischen, LED-Wand planen, Scheinwerfer über Art-Net steuern. Kostenlos für macOS 13 und neuer.">
+<meta property="og:title" content="Flimmer: VJ-App für den Mac">
+<meta property="og:image" content="https://manuklang.github.io/flimmer/bilder/mischen.jpg">
+<link rel="icon" href="bilder/symbol.png">
+<link rel="stylesheet" href="stil.css">
+<script type="module" src="wand.js"></script>
+</head>
+<body>
+<header>
+  <a class="marke" href="#"><img src="bilder/symbol.png" alt="" width="36" height="36">Flimmer</a>
+  <nav><a href="#installieren">Installieren</a></nav>
+  <a href="https://github.com/manuklang/flimmer">Quellcode</a>
+</header>
+<main>
+  <section class="auftakt">
+    <h1>Bild, <span>LED-Wand</span> und Licht aus einem Mac</h1>
+    <div>
+      <p>Mit Flimmer mischst du Videos und Live-Effekte, planst deine LED-Wand und färbst die Scheinwerfer passend zum Bild.</p>
+      <a class="laden" href="https://github.com/manuklang/flimmer/releases/latest/download/Flimmer.dmg">Flimmer für Mac laden</a>
+      <p class="klein">Kostenlos, ab macOS 13, Apple Silicon und Intel</p>
+    </div>
+  </section>
+  <canvas id="wand" role="img" aria-label="Ein Meter LED-Wand, auf der ein Effekt aus Flimmer läuft"></canvas>
+  <div class="regler">
+    <fieldset><legend>Effekt</legend><label><input type="radio" name="effekt" value="tunnel" checked><span>Tunnel</span></label><label><input type="radio" name="effekt" value="feuer"><span>Feuer</span></label><label><input type="radio" name="effekt" value="wasser"><span>Wasser</span></label><label><input type="radio" name="effekt" value="blasen"><span>Blasen</span></label><label><input type="radio" name="effekt" value="matrix"><span>Matrix</span></label><label><input type="radio" name="effekt" value="text"><span>Text</span></label></fieldset>
+    <label class="pitch">Pitch <input type="range" id="pitch" min="0" max="11" value="3"><span id="info"></span></label>
+    <button id="stop" type="button">Anhalten</button>
+  </div>
+
+  <section class="teil" id="mischen">
+    <div class="text">
+      <h2>Vier Ebenen, eine Vorschau, ein Takt</h2>
+      <p>Zieh Videos, Bilder und Effekte ins Raster. Ein Klick zeigt den Clip in der Vorschau, ein Doppelklick bringt ihn live.</p>
+      <p>Elf Mischmodi, A/B-Regler, Neon und Glitch. Tippe den Takt mit, dann folgen Tunnel und Puls der Musik. Den Rauch malst du mit der Maus.</p>
+    </div>
+    <img src="bilder/mischen.jpg" alt="Flimmer beim Mischen: links die Effekte, in der Mitte Vorschau und Livebild über dem Clip-Raster" width="1080" height="708" loading="lazy">
+  </section>
+  <section class="teil" id="led">
+    <div class="text">
+      <h2>Die Wand steht, bevor der Laster kommt</h2>
+      <p>Gib Pitch, Modulmaß, Spalten und Reihen ein. Flimmer rechnet Auflösung, Gewicht und Leistung aus und zeichnet Daten- und Stromkabel ein.</p>
+      <p>Ist die Wand breiter als das Signal, wird sie an den Modulgrenzen geteilt. Das Testbild zeigt auf jedem Modul seine Nummer.</p>
+    </div>
+    <img src="bilder/wand.jpg" alt="LED-Planer: zwölf mal zwei Module mit farbigen Datenketten" width="1080" height="708" loading="lazy">
+  </section>
+  <section class="teil" id="licht">
+    <div class="text">
+      <h2>Die Scheinwerfer sehen dein Video</h2>
+      <p>Im Ablauf „Livebild“ übernehmen die Lampen die Farben des Videos von links nach rechts. Dazu kommen Regenbogen, Lauflicht, Wechsel und Puls im Takt.</p>
+      <p>Flimmer sendet DMX über Art-Net. Es gibt Profile für PAR, Dimmer und Moving Head; andere Geräte belegst du Kanal für Kanal.</p>
+    </div>
+    <img src="bilder/licht.jpg" alt="Lichtsteuerung: Geräteliste, Lampenvorschau und vier Gruppen" width="1080" height="708" loading="lazy">
+  </section>
+  <section class="start" id="installieren">
+    <div>
+      <h2>Installieren</h2>
+      <a class="laden" href="https://github.com/manuklang/flimmer/releases/latest/download/Flimmer.dmg">Flimmer für Mac laden</a>
+      <p class="klein"><a href="https://github.com/manuklang/flimmer/releases">Alle Versionen und Prüfsumme</a></p>
+    </div>
+    <ol>
+      <li>Öffne die geladene Datei und zieh Flimmer auf „Programme“.</li>
+      <li>Starte Flimmer. Der Mac meldet, dass er die App nicht überprüfen kann. Drück „Fertig“.</li>
+      <li>Öffne Systemeinstellungen, dann „Datenschutz &amp; Sicherheit“, und drück bei Flimmer „Dennoch öffnen“. Das ist nur beim ersten Mal nötig, weil Flimmer nicht über ein kostenpflichtiges Apple-Entwicklerkonto signiert ist.</li>
+    </ol>
+  </section>
+  <section class="offen">
+    <div>
+      <h2>Vor der ersten Show</h2>
+      <p>Flimmer ist neu und noch nicht mit echter LED-Wand und echtem Art-Net-Adapter erprobt. Teste deinen Aufbau vorher. Der Stromplan ersetzt keine Prüfung durch eine Elektrofachkraft.</p>
+      <p>Strobo kann epileptische Anfälle auslösen. Warne dein Publikum.</p>
+    </div>
+    <div>
+      <h2>Das kann Flimmer noch nicht</h2>
+      <p>NDI, RTMP-Streaming und Vier-Ecken-Perspektive fehlen. USB-DMX-Adapter ohne Art-Net funktionieren nicht.</p>
+    </div>
+  </section>
+</main>
+<footer>
+  <a href="https://github.com/manuklang/flimmer">Quellcode auf GitHub</a>
+  <a href="https://github.com/manuklang/flimmer/blob/main/LICENSE">MIT-Lizenz</a>
+  <a href="https://github.com/manuklang/flimmer/issues">Fehler melden</a>
+</footer>
+</body>
+</html>
