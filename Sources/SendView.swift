@@ -4,10 +4,6 @@ import SwiftUI
 /// Bereich „Senden“: Livebild an andere Programme, ins lokale Netz und ins Internet
 struct SendScreen: View {
     @EnvironmentObject var app: AppState
-    @State private var showKey = false
-
-    private static let services = [("YouTube", "rtmps://a.rtmps.youtube.com/live2"), ("Twitch", "rtmp://live.twitch.tv/app"), ("Facebook", "rtmps://live-api-s.facebook.com:443/rtmp")]
-    private static let rates = [2500, 4500, 6000, 9000]
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
@@ -24,16 +20,28 @@ struct SendScreen: View {
                 Text("Alle drei Wege senden genau dieses Bild. Sie laufen gleichzeitig und unabhängig vom Ausgabe-Bildschirm.").font(.system(size: 12)).foregroundStyle(Look.dim)
                 Spacer(minLength: 0)
             }.padding(14).frame(maxWidth: .infinity, maxHeight: .infinity).panel()
-            ScrollView {
-                VStack(alignment: .leading, spacing: 9) {
-                    stream
-                    Divider().padding(.vertical, 6)
-                    syphon
-                    Divider().padding(.vertical, 6)
-                    ndi
-                }.font(.system(size: 12)).padding(14)
-            }.frame(width: 320).frame(maxHeight: .infinity).panel()
+            ScrollView { SendSettings().padding(14) }.frame(width: 320).frame(maxHeight: .infinity).panel()
         }
+    }
+}
+
+/// Livestream, Syphon und NDI. Steht im Bereich „Senden“ und in den Einstellungen.
+struct SendSettings: View {
+    @EnvironmentObject var app: AppState
+    @State private var showKey = false
+
+    private static let services = [("YouTube", "rtmps://a.rtmps.youtube.com/live2"), ("Twitch", "rtmp://live.twitch.tv/app"), ("Facebook", "rtmps://live-api-s.facebook.com:443/rtmp")]
+    private static let rates = [2500, 4500, 6000, 9000]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            stream
+            Divider().padding(.vertical, 6)
+            syphon
+            Divider().padding(.vertical, 6)
+            ndi
+        }
+        .font(.system(size: 12))
         .onAppear { app.loadStreamKey() }
     }
 
@@ -122,7 +130,7 @@ struct StreamBadge: View {
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { _ in
             if case .live(let since) = app.engine.outputs.streamer.status.state {
-                Label("Stream \(SendScreen.time(since))", systemImage: "circle.fill").foregroundStyle(Look.live)
+                Label("Stream \(SendSettings.time(since))", systemImage: "circle.fill").foregroundStyle(Look.live)
             } else { Label("Stream getrennt", systemImage: "exclamationmark.triangle.fill").foregroundStyle(.yellow) }
         }.font(.system(size: 11).monospacedDigit()).help("Zustand deines Livestreams")
     }

@@ -28,41 +28,72 @@ extension Binding where Value == Int {
 struct WallScreen: View {
     enum Tab: String, CaseIterable, Identifiable { case data = "Daten", power = "Strom", output = "Ausgabesignal"; var id: String { rawValue } }
     @EnvironmentObject var app: AppState
-    @State private var tab = CommandLine.arguments.contains("--ecken") ? Tab.output : .data
-    @State private var slice: UUID?
-    @State private var warping = CommandLine.arguments.contains("--ecken")
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
-            ScrollView { settings.padding(14) }.frame(width: 262).frame(maxHeight: .infinity).panel()
+            ScrollView { WallSettings().padding(14) }.frame(width: 262).frame(maxHeight: .infinity).panel()
             VStack(spacing: 10) {
                 HStack {
-                    Picker("Ansicht", selection: $tab) { ForEach(Tab.allCases) { Text($0.rawValue).tag($0) } }.pickerStyle(.segmented).labelsHidden().fixedSize()
+                    Picker("Ansicht", selection: $app.wallTab) { ForEach(Tab.allCases) { Text($0.rawValue).tag($0) } }.pickerStyle(.segmented).labelsHidden().fixedSize()
                     Spacer()
-                    if tab != .output { Button("Plan sichern…") { savePlan() }.help("Verkabelungsplan als PNG für den Aufbau") }
+                    if app.wallTab != .output { Button("Plan sichern…") { savePlan() }.help("Verkabelungsplan als PNG für den Aufbau") }
                 }
                 Group {
-                    if tab == .output { OutputCanvas(selected: $slice, warping: warping) } else { WallPlan(wall: app.project.wall, power: tab == .power) }
+                    if app.wallTab == .output { OutputCanvas(selected: $app.slice, warping: app.warping) } else { WallPlan(wall: app.project.wall, power: app.wallTab == .power) }
                 }.frame(maxWidth: .infinity, maxHeight: .infinity)
                 footer.font(.system(size: 12)).foregroundStyle(Look.dim).frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(14).frame(maxHeight: .infinity).panel()
-            ScrollView { OutputSettings(selected: $slice, warping: $warping, showOutput: { tab = .output }).padding(14) }.frame(width: 262).frame(maxHeight: .infinity).panel()
+            ScrollView { OutputSettings(selected: $app.slice, warping: $app.warping, showOutput: { app.wallTab = .output }).padding(14) }.frame(width: 262).frame(maxHeight: .infinity).panel()
         }
         .onAppear(perform: showCorners)
     }
 
     /// `--ecken` zeigt für Bilder gleich einen verzogenen Schnitt
     private func showCorners() {
-        guard warping, slice == nil, !app.project.mapping.slices.isEmpty else { return }
+        guard CommandLine.arguments.contains("--ecken"), app.slice == nil, !app.project.mapping.slices.isEmpty else { return }
         app.project.mapping.slices[0] = Slice(name: "Projektion", target: Area(x: 160, y: 100, w: 1600, h: 880))
-        slice = app.project.mapping.slices[0].id
+        app.wallTab = .output
+        app.warping = true
+        app.slice = app.project.mapping.slices[0].id
         app.project.mapping.slices.removeLast(app.project.mapping.slices.count - 1)
         _ = app.project.mapping.slices[0].move(corner: 0, to: Offset(x: 180, y: 60))
         _ = app.project.mapping.slices[0].move(corner: 1, to: Offset(x: -60, y: -40))
     }
 
-    private var settings: some View {
+    @ViewBuilder private var footer: some View {
+        let w = app.project.wall
+        VStack(alignment: .leading, spacing: 4) {
+            Text(WallPlan.summary(w))
+            if w.modulesPerPort < 1 { warning("Ein Modul hat mehr Pixel, als ein Port schafft.") }
+            if w.modulesPerCircuit < 1 { warning("Ein Modul braucht mehr Strom, als eine Sicherung liefert.") }
+        }
+    }
+    private func warning(_ s: String) -> some View { Label(s, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.yellow) }
+
+    private func savePlan() {
+        let power = app.wallTab == .power
+        let view = VStack(alignment: .leading, spacing: 16) {
+            Text("LED-Wand – \(power ? "Strom" : "Daten") (Vorderansicht)").font(.system(size: 26, weight: .bold))
+            WallPlan(wall: app.project.wall, power: power).frame(width: 1400, height: 800)
+            Text(WallPlan.summary(app.project.wall)).font(.system(size: 16))
+        }.padding(40).background(Color(red: 0.06, green: 0.06, blue: 0.12)).foregroundStyle(.white).environment(\.colorScheme, .dark)
+        let r = ImageRenderer(content: view)
+        r.scale = 2
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [.png]
+        panel.nameFieldStringValue = "LED-Wand \(power ? "Strom" : "Daten").png"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        guard let img = r.cgImage, let data = NSBitmapImageRep(cgImage: img).representation(using: .png, properties: [:]) else { app.message = "Der Plan ließ sich nicht zeichnen."; return }
+        do { try data.write(to: url) } catch { app.message = "Sichern fehlgeschlagen.\n\n\(error.localizedDescription)" }
+    }
+}
+
+/// Module, Wand und Verkabelung. Steht im Bereich „LED-Wand“ und in den Einstellungen.
+struct WallSettings: View {
+    @EnvironmentObject var app: AppState
+
+    var body: some View {
         let w = $app.project.wall
         let wall = app.project.wall
         return VStack(alignment: .leading, spacing: 9) {
@@ -102,33 +133,6 @@ struct WallScreen: View {
     }
 
     private func edit(_ change: (inout Wall) -> Void) { var w = app.project.wall; change(&w); app.project.wall = w }
-
-    @ViewBuilder private var footer: some View {
-        let w = app.project.wall
-        VStack(alignment: .leading, spacing: 4) {
-            Text(WallPlan.summary(w))
-            if w.modulesPerPort < 1 { warning("Ein Modul hat mehr Pixel, als ein Port schafft.") }
-            if w.modulesPerCircuit < 1 { warning("Ein Modul braucht mehr Strom, als eine Sicherung liefert.") }
-        }
-    }
-    private func warning(_ s: String) -> some View { Label(s, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.yellow) }
-
-    private func savePlan() {
-        let power = tab == .power
-        let view = VStack(alignment: .leading, spacing: 16) {
-            Text("LED-Wand – \(power ? "Strom" : "Daten") (Vorderansicht)").font(.system(size: 26, weight: .bold))
-            WallPlan(wall: app.project.wall, power: power).frame(width: 1400, height: 800)
-            Text(WallPlan.summary(app.project.wall)).font(.system(size: 16))
-        }.padding(40).background(Color(red: 0.06, green: 0.06, blue: 0.12)).foregroundStyle(.white).environment(\.colorScheme, .dark)
-        let r = ImageRenderer(content: view)
-        r.scale = 2
-        let panel = NSSavePanel()
-        panel.allowedContentTypes = [.png]
-        panel.nameFieldStringValue = "LED-Wand \(power ? "Strom" : "Daten").png"
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        guard let img = r.cgImage, let data = NSBitmapImageRep(cgImage: img).representation(using: .png, properties: [:]) else { app.message = "Der Plan ließ sich nicht zeichnen."; return }
-        do { try data.write(to: url) } catch { app.message = "Sichern fehlgeschlagen.\n\n\(error.localizedDescription)" }
-    }
 }
 
 /// Module von vorn, Ketten farbig mit Startpunkt und Richtung

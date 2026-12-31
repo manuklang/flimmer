@@ -57,8 +57,10 @@ final class Engine {
     private var pattern: (mapping: Mapping, texture: MTLTexture)?
     private let average: MTLTexture
     private let patternQueue: MTLCommandQueue?
-    private(set) lazy var light = LightEngine { [unowned self] in
-        locked { .init(lighting: snapshot.project.lighting, beat: beatClock, picture: picture) }
+    private(set) lazy var light = LightEngine { [weak self] in
+        // Der Taktgeber kann noch einmal laufen, während die Engine schon abgebaut wird
+        guard let self else { return nil }
+        return self.locked { .init(lighting: self.snapshot.project.lighting, beat: self.beatClock, picture: self.picture) }
     }
 
     // durch `lock` geschützt

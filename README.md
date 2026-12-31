@@ -87,6 +87,7 @@ Läuft ab macOS 13 auf Apple Silicon und Intel.
 |--:|---|
 | **3** | Videoformate: MOV, MP4, M4V mit H.264, HEVC oder ProRes |
 | **7** | Bildformate: PNG, JPG, HEIC, TIFF, GIF (Standbild), BMP, WebP |
+| **6** | Seiten Einstellungen in einem Fenster (⌘,): Mischen, Ausgabe, LED-Wand, Licht, Senden, Tasten. Das Wichtigste auch in der Menüleiste |
 | **8** | Tasten ⌘1 bis ⌘8 starten ganze Spalten, dazu Tasten für Live, Blackout, Licht aus, Takt und Ausgabe |
 | **1** | Projektdatei für alles: Clips, Wand, Schnitte und Licht. Der Stand wird laufend gesichert |
 | **macOS 13** | oder neuer, auf Apple Silicon und Intel. Deutsch, kostenlos, offener Quellcode |
@@ -100,6 +101,11 @@ git clone https://github.com/manuklang/flimmer && cd flimmer
 ./build.sh
 open build/Flimmer.app
 ```
+
+## Einstellungen
+
+Das Zahnrad oben rechts, *Flimmer > Einstellungen…* oder ⌘, öffnen ein Fenster mit allen Einstellungen: Mischen, Ausgabe, LED-Wand, Licht, Senden und eine Liste der Tasten.
+Es zeigt dieselben Werte wie das Hauptfenster; Änderungen gelten sofort. Häufige Schalter stehen auch in den Menüs „Clip“, „Ausgabe“, „Licht“ und „Senden“.
 
 ## Bedienen
 
@@ -160,6 +166,8 @@ Universen zählen ab 0, wie bei Art-Net üblich; manche Geräte zählen ab 1.
 
 | Taste | Wirkung |
 |---|---|
+| ⌘, | Einstellungen |
+| ⌥⌘1–⌥⌘4 | Bereich wechseln: Mischen, LED-Wand, Licht, Senden |
 | ⌘↩ | Vorschau live schalten |
 | ⌘1–⌘8 | ganze Spalte starten |
 | ⌘B | Blackout (Bild) |

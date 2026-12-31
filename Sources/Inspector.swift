@@ -22,19 +22,29 @@ struct InspectorView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 11) {
-                if let cell = app.selection, let clip = app.project[cell] {
-                    // Bindung mit Rückfall, falls der Clip beim Neuzeichnen gerade entfernt wurde
-                    ClipSettings(clip: Binding(get: { app.project[cell] ?? clip }, set: { if app.project[cell] != nil { app.project[cell] = $0 } }), cell: cell)
-                } else {
-                    Heading("Clip")
-                    Text("Klicke im Raster auf einen Clip, um ihn einzustellen.").font(.system(size: 12)).foregroundStyle(Look.dim)
-                }
+                SelectedClipSettings()
                 Divider().padding(.vertical, 2)
                 LayerSettings(index: app.layerIndex)
             }.padding(14)
         }
         .frame(maxHeight: .infinity)
         .panel()
+    }
+}
+
+/// Der gewählte Clip. Steht neben dem Raster und in den Einstellungen.
+struct SelectedClipSettings: View {
+    @EnvironmentObject var app: AppState
+    var body: some View {
+        VStack(alignment: .leading, spacing: 11) {
+            if let cell = app.selection, let clip = app.project[cell] {
+                // Bindung mit Rückfall, falls der Clip beim Neuzeichnen gerade entfernt wurde
+                ClipSettings(clip: Binding(get: { app.project[cell] ?? clip }, set: { if app.project[cell] != nil { app.project[cell] = $0 } }), cell: cell)
+            } else {
+                Heading("Clip")
+                Text("Klicke im Raster auf einen Clip, um ihn einzustellen.").font(.system(size: 12)).foregroundStyle(Look.dim)
+            }
+        }
     }
 }
 

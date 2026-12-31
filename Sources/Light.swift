@@ -258,7 +258,7 @@ final class LightEngine {
     private let work = DispatchQueue(label: "flimmer.dmx", qos: .userInteractive)
     private let lock = NSLock()
     private let net = ArtNet()
-    private let input: () -> Input
+    private let input: () -> Input?
     private var timer: DispatchSourceTimer?
     private var target: (host: String, universes: Set<Int>)?     // nur auf `work`
     private var serial: USBDMX?                                  // nur auf `work`
@@ -267,7 +267,7 @@ final class LightEngine {
     private var _colors: [UUID: SIMD3<Double>] = [:]
     private var _problem: String?
 
-    init(input: @escaping () -> Input) { self.input = input }
+    init(input: @escaping () -> Input?) { self.input = input }
 
     private func locked<T>(_ body: () -> T) -> T { lock.lock(); defer { lock.unlock() }; return body() }
     var colors: [UUID: SIMD3<Double>] { locked { _colors } }
@@ -285,7 +285,7 @@ final class LightEngine {
 
     private func tick() {
         let (sending, dark, usb) = locked { (_sending, _dark, _usb) }
-        let i = input()
+        guard let i = input() else { return }
         let r = Light.compute(i.lighting, time: ProcessInfo.processInfo.systemUptime, beat: i.beat, picture: i.picture, dark: dark)
         locked { _colors = r.colors }
         guard sending else { release(); return }

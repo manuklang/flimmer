@@ -13,6 +13,11 @@ final class AppState: ObservableObject {
     @Published var blackout = false { didSet { push() } }
     enum Screen: String, CaseIterable, Identifiable { case mix = "Mischen", wall = "LED-Wand", light = "Licht", send = "Senden"; var id: String { rawValue } }
     @Published var screen = Screen.mix
+    @Published var settingsTab = SettingsTab.mix
+    // Ansicht der LED-Wand: Hauptfenster und Einstellungen zeigen denselben Schnitt
+    @Published var wallTab = WallScreen.Tab.data
+    @Published var slice: UUID?
+    @Published var warping = false
     @Published var testPattern = false { didSet { push() } }
     /// Gehört zum Rechner, nicht zum Projekt: Eine fremde Datei soll nicht ungefragt Lampen schalten
     @Published var sending = false { didSet { applyLight(); if !demo { UserDefaults.standard.set(sending, forKey: "dmx") } } }
