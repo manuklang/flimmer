@@ -4,6 +4,7 @@ import formeln from './effekte.js';
 const canvas = document.querySelector('#wand'), pitch = document.querySelector('#pitch'), info = document.querySelector('#info'), stop = document.querySelector('#stop');
 const pitches = [10, 8, 6, 5, 4.81, 3.91, 2.98, 2.6, 2, 1.95, 1.56, 1.25];
 const neon = 'vec3(.0,.55,.85),vec3(.75,.2,1.),vec3(.95,.95,1.)';
+const magenta = 'vec3(.35,.0,.45),vec3(1.,.12,.55),vec3(1.,.8,.9)';
 const effekte = {
   tunnel: `fxTunnel(uv,2.,t,t*.5,.6,1.,${neon})`,
   feuer: `fxFire(uv,2.,t,.6,1.,vec3(.55,.04,.0),vec3(1.,.42,.03),vec3(1.,.93,.6))`,
@@ -11,6 +12,12 @@ const effekte = {
   blasen: `fxBubbles(uv,2.,t,.6,1.,${neon})`,
   matrix: `fxMatrix(uv,2.,t,.6,1.,vec3(.0,.25,.08),vec3(.1,.85,.35),vec3(.85,1.,.9))`,
   text: `fxText(maske,schein,uv,2.,t,t*.5,3.,.6,1.,${neon})`,
+  synthwave: `fx_synthwave(uv,2.,t,t*.5,.6,1.,${magenta})`,
+  kaleidoskop: `fx_kaleidoscope(uv,2.,t,t*.5,.6,1.,${neon})`,
+  disco: `fx_disco(uv,2.,t,t*.5,.6,1.,${neon})`,
+  waben: `fx_honeycomb(uv,2.,t,t*.5,.6,1.3,${neon})`,
+  sterne: `fx_stars(uv,2.,t,t*.5,.6,1.5,${neon})`,
+  equalizer: `fx_equalizer(uv,2.,t,t*.5,.6,1.,${neon})`,
 };
 const g = canvas.getContext('webgl2', { alpha: false });
 const kopf = `#version 300 es

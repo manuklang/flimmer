@@ -740,7 +740,7 @@ FX(fx_hearts) {
         float y = k.y + 0.75 * sqrt(abs(x));
         float d = (sqrt(x * x + y * y * 1.25) - 0.75);
         float in_ = 1.0 - smoothstep(-0.03, 0.03, d);
-        float3 c = mix(tint(r.y * 0.5, c2, c1), c3, 0.3 * smoothstep(0.0, -0.7, d));
+        float3 c = mix(mix(c2, c1, r.y * 0.45), c3, 0.15 + 0.3 * smoothstep(0.0, -0.7, d));
         col = mix(col, c * (0.5 + 0.12 * fi), in_) + c2 * glow(max(d, 0.0), 0.05) * 0.22 * (1.0 - in_);
     }
     return col;

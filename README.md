@@ -32,7 +32,7 @@ Läuft ab macOS 13 auf Apple Silicon und Intel.
 | | |
 |--:|---|
 | **32** | Clip-Felder: 4 Ebenen mit je 8 Plätzen, dazu eine Mediathek ohne feste Grenze |
-| **7** | Live-Effekte: Rauch, Feuer, Wasser, Blasen, Matrix-Regen, Tunnel, Text. Den Rauch malst du mit der Maus |
+| **50** | Live-Effekte in 8 Gruppen, mit Suche. Jeder mit eigenen Farben, Stärke, Tempo und Größe. Den Rauch malst du mit der Maus |
 | **7** | Farbpaletten: Neon, Feuer, Ozean, Grün, Magenta, Gold, Weiß |
 | **5** | Textstile: LED, Neon, Titel, Welle, Glitch |
 | **6** | Bewegungen für Bilder und Videos: Puls, Schweben, Drehen 2D, Drehen 3D, Abprallen, Glitch |
@@ -40,7 +40,21 @@ Läuft ab macOS 13 auf Apple Silicon und Intel.
 | **3** | Effekte je Ebene: Neon, Glitch und Strobo mit ½, 1, 2 oder 4 Blitzen je Taktschlag |
 | **20–400** | BPM, eingetippt oder über „Tap“ mitgeklopft |
 | **0–3** | faches Tempo je Clip, dazu Größe, Lautstärke und Bild füllen |
-| **60** | Bilder je Sekunde in 720p oder 1080p. Vorschau und Livebild getrennt, A/B-Regler, Blackout |
+| **4K** | Livebild mit 3840 × 2160, wahlweise 1440p, 1080p oder 720p |
+| **60** | Bilder je Sekunde, in 4K je nach Mac und Zahl der Ebenen. Vorschau und Livebild getrennt, A/B-Regler, Blackout |
+
+### Alle 50 Live-Effekte
+
+| | |
+|--:|---|
+| **Natur** | Rauch, Feuer, Wasser, Blasen, Blitze, Polarlicht, Schnee |
+| **Tunnel** | Tunnel, Dreieck-Tunnel, Sechseck-Tunnel, Stern-Tunnel, Würfel-Tunnel, Wurmloch, Spirale, Neon-Korridor |
+| **Geometrie** | Dreiecke, Waben, Würfelmuster, Moiré, Schleifen, Schachbrett, Spirograph, Drahtgitter |
+| **Psychedelisch** | Kaleidoskop, Mandala, Plasma, Flüssige Farbe, Fraktal, Blüte, Hypnose, Lavalampe |
+| **Licht** | Laser, Scheinwerfer, Discokugel, Bokeh, Lichtröhren, Strahlen |
+| **Weltraum und Teilchen** | Sternenflug, Galaxie, Konfetti, Feuerwerk, Netzwerk, Herzen |
+| **Retro und Technik** | Matrix-Regen, Synthwave, Equalizer, Oszilloskop, Bildstörung, Pixel |
+| **Text und Logo** | Text |
 
 ### LED-Wand und Projektion
 
@@ -63,7 +77,8 @@ Läuft ab macOS 13 auf Apple Silicon und Intel.
 | **NDI®** | Livebild mit bis zu 60 Bildern je Sekunde an Geräte im Netzwerk, und NDI-Quellen als Clip herein. Braucht die kostenlose NDI-Laufzeit |
 | **Syphon** | Livebild an Programme auf demselben Mac, etwa OBS, Resolume oder MadMapper, und deren Bild als Clip herein. Eingebaut |
 | **RTMP** | und RTMPS direkt aus Flimmer: YouTube, Twitch, Facebook oder ein eigener Server |
-| **2500–9000** | kbit/s in 4 Stufen, H.264 mit 30 Bildern je Sekunde |
+| **720p–4K** | Bildgröße des Streams, unabhängig vom Livebild |
+| **2500–35000** | kbit/s in 7 Stufen, H.264 mit 30 Bildern je Sekunde |
 | **48 kHz** | Stereoton als AAC vom Audioeingang des Macs, oder stumm |
 | **3 s** | bis zum neuen Versuch, wenn die Verbindung abreißt. Ist die Leitung zu langsam, fallen einzelne Bilder aus |
 | **3 Wege** | gleichzeitig, auch ohne angeschlossenen Ausgabe-Bildschirm. Der Streamschlüssel liegt im Schlüsselbund |
@@ -183,7 +198,7 @@ Der aktuelle Stand wird zusätzlich laufend gesichert und beim nächsten Start w
 ## Prüfen
 
 `build/Flimmer.app/Contents/MacOS/Flimmer --selftest ordner` prüft Logik, Mischformeln, alle Effekte,
-Videowiedergabe, Wandplan, Schnitte, vier Ecken, Art-Net, USB-DMX, Syphon und NDI. `--streamtest server schlüssel` sendet zehn Sekunden an einen RTMP-Server. `node tools/preview.js bild.png` zeichnet die Effekte ohne Mac im Browser.
+Videowiedergabe, Wandplan, Schnitte, vier Ecken, Art-Net, USB-DMX, Syphon und NDI. `--streamtest server schlüssel` sendet zehn Sekunden an einen RTMP-Server. `node tools/preview.js bild.png` zeichnet die Effekte ohne Mac im Browser, `--webseite` erneuert das Übersichtsbild.
 
 ## Veröffentlichen
 
