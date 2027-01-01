@@ -14,8 +14,15 @@ h1 span { white-space: nowrap; }
 h2 { font-size: clamp(1.5rem, 2.3vw, 2.05rem); }
 
 header nav { display: flex; gap: 24px; }
-header { display: flex; align-items: center; gap: 28px; padding-block: 18px; }
-.marke { display: flex; align-items: center; gap: 10px; margin-right: auto; font: 800 1.15rem Anybody, sans-serif; font-stretch: 130%; text-decoration: none; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; padding-block: 18px; }
+/* App-Leiste: auf allen Seiten gleich. Wird es eng, bleiben von den anderen Apps die Symbole. */
+.apps { display: flex; max-width: 100%; margin-right: auto; padding: 4px; border-radius: 99px; background: var(--papier); }
+.apps a { display: flex; align-items: center; gap: 9px; padding: 6px 14px 6px 7px; border-radius: 99px; text-decoration: none; white-space: nowrap; font-weight: 600; font-size: 15px; color: var(--leise); }
+.apps a:hover { color: var(--tinte); }
+.apps img { flex: none; width: 28px; height: 28px; border-radius: 7px; }
+.apps a[aria-current] { background: var(--tinte); color: #fff; }
+@media (max-width: 1240px) { .apps a:not([aria-current]) { padding-right: 7px; } .apps a:not([aria-current]) span { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; } }
+@media (max-width: 380px) { .apps a, .apps a:not([aria-current]) { gap: 6px; padding: 3px; font-size: 14px; } .apps a[aria-current] { padding-right: 10px; } .apps img { width: 24px; height: 24px; } }
 
 .auftakt { display: grid; grid-template-columns: 1.5fr 1fr; gap: 20px 56px; align-items: end; padding-block: 26px 34px; }
 .auftakt p { max-width: 46ch; }
