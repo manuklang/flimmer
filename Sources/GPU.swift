@@ -165,10 +165,11 @@ final class GPU {
 /// Text als weiße Schrift auf Schwarz, dazu eine weichgezeichnete Fassung für das Leuchten
 enum TextMask {
     static func make(_ text: String, width: Int, height: Int) -> (sharp: CGImage, glow: CGImage)? {
-        guard let sharp = draw(text, width, height), let small = GPU.bitmap(width / 4, height / 4) else { return nil }
+        let soft = height > 1080 ? 8 : 4         // das Leuchten ist unscharf und braucht keine 4K
+        guard let sharp = draw(text, width, height), let small = GPU.bitmap(width / soft, height / soft) else { return nil }
         small.interpolationQuality = .high
         small.draw(sharp, in: CGRect(x: 0, y: 0, width: small.width, height: small.height))
-        blur(small, radius: max(2, height / 120))
+        blur(small, radius: max(2, height * 4 / soft / 120))
         return small.makeImage().map { (sharp, $0) }
     }
 

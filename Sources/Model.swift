@@ -179,8 +179,10 @@ struct CellRef: Codable, Hashable {
 }
 
 struct Project: Codable, Equatable {
-    static let currentVersion = 3
+    static let currentVersion = 4
     static let layerCount = 4
+    /// Bildhöhen des Livebilds, immer 16:9
+    static let sizes = [(720, "720p"), (1080, "1080p"), (1440, "1440p"), (2160, "4K")]
     var version = Project.currentVersion
     var layers = [Layer](repeating: Layer(), count: Project.layerCount)   // Index 0 liegt unten
     var library: [Clip] = []
@@ -217,7 +219,7 @@ struct Project: Codable, Equatable {
         guard head.version <= currentVersion else { throw LoadError.newer }
         guard let p = try? JSONDecoder().decode(Project.self, from: data),
               p.layers.count == layerCount, p.layers.allSatisfy({ $0.clips.count == Layer.columns }),
-              (20...400).contains(p.bpm), [720, 1080].contains(p.height),
+              (20...400).contains(p.bpm), sizes.contains(where: { $0.0 == p.height }),
               p.wall.isValid, p.mapping.isValid, p.lighting.isValid else { throw LoadError.damaged }
         return p
     }

@@ -407,6 +407,8 @@ final class StreamAudio {
 
 struct StreamSettings: Equatable {
     var server = "", key = "", kbps = 6000, sound = false
+    /// Bildhöhe des Streams, unabhängig vom Livebild
+    var height = 1080
     /// Was noch fehlt, oder nil
     var problem: String? {
         if StreamAddress(server) == nil { return "Die Serveradresse muss so aussehen: rtmp://server/app" }

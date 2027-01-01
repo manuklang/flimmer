@@ -17,12 +17,14 @@ final class Fluid {
     private var fresh = true
     private var strokeHue: Float = 0
 
-    init(_ gpu: GPU) {
+    /// `height`: Bildhöhe, für die der Rauch fein genug sein soll
+    init(_ gpu: GPU, height: Int) {
         self.gpu = gpu
         func pair(_ w: Int, _ h: Int, _ f: MTLPixelFormat) -> Pair { Pair(read: gpu.texture(w, h, f), write: gpu.texture(w, h, f)) }
         vel = pair(Self.w, Self.h, .rg16Float)
         pressure = pair(Self.w, Self.h, .r16Float)
-        dye = pair(960, 540, .rgba16Float)
+        let k = height > 1080 ? 2 : 1
+        dye = pair(960 * k, 540 * k, .rgba16Float)
         curl = gpu.texture(Self.w, Self.h, .r16Float)
         div = gpu.texture(Self.w, Self.h, .r16Float)
     }

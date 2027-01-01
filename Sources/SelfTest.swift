@@ -59,6 +59,11 @@ enum SelfTest {
         old["version"] = 1
         check((try? Project.decode(JSONSerialization.data(withJSONObject: old))) == p, "Projekt aus Version 1 lässt sich öffnen")
         check(fails("{\"version\":99}", .newer), "Neuere Datei wird erkannt")
+        for (h, name) in Project.sizes {
+            var q = p; q.height = h
+            check((try? Project.decode(q.encoded())) == q, "Projekt in \(name) lässt sich sichern und öffnen")
+        }
+        check((try? Project.decode({ var q = p; q.height = 1000; return q }().encoded())) == nil, "Unbekannte Auflösung wird abgelehnt")
         check(Source(file: URL(fileURLWithPath: "/x/A.MOV")) == .video("/x/A.MOV") && Source(file: URL(fileURLWithPath: "/x/a.txt")) == nil, "Dateitypen")
         check(Source.image("/gibt/es/nicht.png").isMissing, "Fehlende Datei wird erkannt")
     }
@@ -217,14 +222,14 @@ enum SelfTest {
         check(s.status.state == .off, "Stream endet")
     }
 
-    /// `Flimmer --streamtest <server> <schlüssel>`: sendet zehn Sekunden lang das Vorführbild
-    static func stream(to server: String, key: String) -> Bool {
+    /// `Flimmer --streamtest <server> <schlüssel> [höhe]`: sendet zehn Sekunden lang das Vorführbild
+    static func stream(to server: String, key: String, height: Int) -> Bool {
         var p = Project.starter()
-        p.height = 720
+        p.height = height
         p.layers[0].active = 0; p.layers[2].active = 1
         guard let e = try? Engine(.init(project: p, preview: nil)) else { return false }
         e.start()
-        e.outputs.setStream(StreamSettings(server: server, key: key, kbps: 4500))
+        e.outputs.setStream(StreamSettings(server: server, key: key, kbps: SendSettings.rate(for: height), height: height))
         var good = false
         for _ in 0..<24 {
             Thread.sleep(forTimeInterval: 0.5)
@@ -499,12 +504,27 @@ enum SelfTest {
         // Geschwindigkeit bei voller Auflösung
         var full = Project.starter()
         for i in 0..<3 { full.layers[i].active = 0; full.layers[i].neon = 0.5 }
-        let big = try FrameRenderer(gpu: gpu, width: 1920, height: 1080)
-        frames(full, count: 5, big)
-        let t0 = CFAbsoluteTimeGetCurrent()
-        frames(full, count: 30, preview: CellRef(layer: 0, column: 2), big)
-        print(String(format: "1080p, 3 Ebenen + Vorschau: %.1f ms je Bild", (CFAbsoluteTimeGetCurrent() - t0) / 30 * 1000))
-        if let img = gpu.image(big.live, queue: big.queue) { sheet.append(img) }
+        var light: [Int: [Double]] = [:]
+        for (h, name) in Project.sizes {
+            let big = try FrameRenderer(gpu: gpu, width: h * 16 / 9, height: h)
+            frames(full, count: 5, big)
+            let t0 = CFAbsoluteTimeGetCurrent()
+            frames(full, count: 30, preview: CellRef(layer: 0, column: 2), big)
+            print(String(format: "\(name), 3 Ebenen + Vorschau: %.1f ms je Bild", (CFAbsoluteTimeGetCurrent() - t0) / 30 * 1000))
+            if h == 1080, let img = gpu.image(big.live, queue: big.queue) { sheet.append(img) }
+            if h == 2160, let img = gpu.image(big.live, queue: big.queue) { check(write(img, folder + "/4k.png") && img.width == 3840, "4K-Bild geschrieben") }
+            // Mittlere Farbe: Neon, Text und Rauch sollen in jeder Auflösung gleich wirken
+            let small = gpu.texture(16, 9), cmd = big.queue.makeCommandBuffer()!
+            var u = Uniforms(); u.f = SIMD4(1 / 16, 1 / 9, 0, 0)
+            gpu.pass(cmd, small, "f_average", [big.live], u); cmd.commit()
+            let px = gpu.read(small, queue: big.queue)
+            light[h] = (0..<3).map { c in Double(stride(from: c, to: px.count, by: 4).reduce(0) { $0 + Int(px[$1]) }) / 144 / 255 }
+            big.closeAll()
+        }
+        check(zip(light[1080]!, light[2160]!).allSatisfy { abs($0 - $1) < 0.03 }, "4K sieht aus wie 1080p: \(light[1080]!.map { ($0 * 100).rounded() }) und \(light[2160]!.map { ($0 * 100).rounded() }) %")
+        let t1 = CFAbsoluteTimeGetCurrent()
+        check(TextMask.make("KOKOLORES", width: 3840, height: 2160) != nil, "Text in 4K")
+        print(String(format: "Text in 4K vorbereiten: %.0f ms", (CFAbsoluteTimeGetCurrent() - t1) * 1000))
         check(contact(sheet, folder + "/uebersicht.jpg"), "Übersicht geschrieben")
     }
 

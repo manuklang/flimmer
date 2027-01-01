@@ -17,7 +17,7 @@ struct SendScreen: View {
                 MonitorView(kind: .live, engine: app.engine).aspectRatio(16 / 9, contentMode: .fit)
                     .clipShape(RoundedRectangle(cornerRadius: 8))
                     .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Look.live.opacity(0.45)))
-                Text("Alle drei Wege senden genau dieses Bild. Sie laufen gleichzeitig und unabhängig vom Ausgabe-Bildschirm.").font(.system(size: 12)).foregroundStyle(Look.dim)
+                Text("Alle drei Wege senden dieses Bild. Sie laufen gleichzeitig und unabhängig vom Ausgabe-Bildschirm.").font(.system(size: 12)).foregroundStyle(Look.dim)
                 Spacer(minLength: 0)
             }.padding(14).frame(maxWidth: .infinity, maxHeight: .infinity).panel()
             ScrollView { SendSettings().padding(14) }.frame(width: 320).frame(maxHeight: .infinity).panel()
@@ -31,7 +31,7 @@ struct SendSettings: View {
     @State private var showKey = false
 
     private static let services = [("YouTube", "rtmps://a.rtmps.youtube.com/live2"), ("Twitch", "rtmp://live.twitch.tv/app"), ("Facebook", "rtmps://live-api-s.facebook.com:443/rtmp")]
-    private static let rates = [2500, 4500, 6000, 9000]
+    private static let rates = [2500, 4500, 6000, 9000, 15000, 25000, 35000]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 9) {
@@ -61,6 +61,12 @@ struct SendSettings: View {
                     .accessibilityLabel(showKey ? "Schlüssel verbergen" : "Schlüssel zeigen")
             }.textFieldStyle(.roundedBorder)
             Text("Den Schlüssel findest du beim Dienst unter den Livestream-Einstellungen. Er bleibt im Schlüsselbund dieses Macs.").font(.system(size: 11)).foregroundStyle(Look.dim).fixedSize(horizontal: false, vertical: true)
+            Picker("Bildgröße", selection: $app.stream.height) { ForEach(Project.sizes, id: \.0) { Text($0.1).tag($0.0) } }
+                .onChange(of: app.stream.height) { app.stream.kbps = Self.rate(for: $0) }
+                .help("Unabhängig vom Livebild: Flimmer rechnet den Stream passend um")
+            if app.stream.height > 1080 {
+                note("YouTube nimmt \(app.stream.height == 2160 ? "4K" : "1440p") an. Twitch und Facebook sind für höchstens 1080p gedacht.")
+            }
             Picker("Datenrate", selection: $app.stream.kbps) {
                 ForEach(Self.rates.contains(app.stream.kbps) ? Self.rates : Self.rates + [app.stream.kbps], id: \.self) { Text(verbatim: "\($0) kbit/s").tag($0) }
             }.help("Dein Internet sollte im Upload etwa das Doppelte schaffen")
@@ -88,6 +94,8 @@ struct SendSettings: View {
             }
         }
     }
+    /// Übliche Datenrate für H.264 mit 30 Bildern je Sekunde
+    static func rate(for height: Int) -> Int { height >= 2160 ? 35000 : height >= 1440 ? 15000 : height >= 1080 ? 6000 : 4500 }
     static func time(_ d: Date) -> String {
         let s = max(0, Int(Date().timeIntervalSince(d)))
         return s < 3600 ? String(format: "%d:%02d", s / 60, s % 60) : String(format: "%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60)

@@ -92,12 +92,13 @@ struct TopBar: View {
             if app.streaming { StreamBadge() }
             if app.testPattern { Label("Testbild", systemImage: "squareshape.split.3x3").font(.system(size: 11)).foregroundStyle(.yellow) }
             TimelineView(.periodic(from: .now, by: 1)) { _ in
-                Text("\(app.engine.fps) Bilder/s").font(.system(size: 11).monospacedDigit()).foregroundStyle(Look.dim)
+                let slow = (1..<50).contains(app.engine.fps)
+                Text("\(app.engine.fps) Bilder/s").font(.system(size: 11).monospacedDigit()).foregroundStyle(slow ? AnyShapeStyle(.yellow) : AnyShapeStyle(Look.dim))
+                    .help(slow ? "Zu viel für diesen Mac. Eine kleinere Auflösung läuft flüssiger." : "Flimmer rendert höchstens 60 Bilder je Sekunde")
             }
             Picker("Auflösung", selection: $app.project.height) {
-                Text("720p").tag(720)
-                Text("1080p").tag(1080)
-            }.labelsHidden().fixedSize().help("Auflösung der Ausgabe")
+                ForEach(Project.sizes, id: \.0) { Text($0.1).tag($0.0) }
+            }.labelsHidden().fixedSize().help("Auflösung des Livebilds")
             Button { app.blackout.toggle() } label: { Label("Blackout", systemImage: app.blackout ? "moon.fill" : "moon") }
                 .tint(app.blackout ? Look.live : nil).buttonStyle(.borderedProminent.when(app.blackout))
                 .help("Ausgabe schwarz schalten (⌘B)")

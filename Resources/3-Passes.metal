@@ -41,7 +41,9 @@ fragment float4 f_media(IN1) {
     return float4(c.rgb, max(c.a, u.a.w));
 }
 fragment float4 f_layer(IN1) {
-    return fxLayer(t0, in.uv, 1.0 / float2(t0.get_width(), t0.get_height()), u.a.y, u.a.z, u.f.x, u.f.y, u.f.z, u.f.w, u.c1.rgb, u.c2.rgb);
+    // Strichbreite gilt für 1080p, damit Neon in 4K gleich aussieht
+    float2 px = max(1.0 / float2(t0.get_width(), t0.get_height()), 1.0 / float2(1920.0, 1080.0));
+    return fxLayer(t0, in.uv, px, u.a.y, u.a.z, u.f.x, u.f.y, u.f.z, u.f.w, u.c1.rgb, u.c2.rgb);
 }
 fragment float4 f_blend(IN2) {
     float4 b = TEX(t0, in.uv);

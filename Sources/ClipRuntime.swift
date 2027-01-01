@@ -101,7 +101,7 @@ final class ClipRuntime {
         case .image(let path): picture = Self.loadImage(path).flatMap { gpu.upload($0, queue: queue) }
         case .syphon(let app, let name): input = Syphon.Receiver(.init(app: app, name: name), device: gpu.device)
         case .ndi(let name): input = NDI.Receiver(name: name, device: gpu.device)
-        case .generator(.smoke): fluid = Fluid(gpu)
+        case .generator(.smoke): fluid = Fluid(gpu, height: height)
         case .generator: break
         }
     }
