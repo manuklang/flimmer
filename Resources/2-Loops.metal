@@ -188,24 +188,44 @@ FX(fx_checker) {
     float light = 0.45 + 0.55 * sin(r * 5.0 - t * 1.3 + 1.0);
     return mix(c1 * 0.25, mix(c2, c3, light * 0.5), v) * (0.45 + 0.6 * light) * (0.9 + 0.25 * pulse(beat));
 }
+inline float near2(float2 p, float2 a, float2 b, float k) {      // Abstand zur Strecke a…a+b zum Quadrat, k = 1 / |b|²
+    float2 c = p - a;
+    c -= b * saturate(dot(c, b) * k);
+    return dot(c, c);
+}
 FX(fx_spirograph) {
-    float2 p = MID * 2.5;
-    float turn = t * 0.05;
-    float d1 = 9.0;
-    float at = 0.0;
-    float2 last = float2(0.0);
-    for (int i = 0; i <= 110; i++) {          // geschlossene Kurve mit sieben Schleifen
-        float x = float(i) / 110.0 * TAU * 2.0;
-        float2 q = rot(float2(cos(x), sin(x)) * 0.66 + float2(cos(x * 2.5), -sin(x * 2.5)) * (0.2 + 0.4 * amount + 0.1 * sin(t * 0.4)), turn);
-        if (i > 0) {
-            float d = segment(p, last, q);
-            if (d < d1) { d1 = d; at = float(i) / 110.0; }
-        }
+    // Sieben gleiche, in sich gespiegelte Schleifen: p in ein Vierzehntel falten, dann genügt ein kurzer Bogen und seine Nachbarn
+    float2 p = rot(MID * 2.5, -t * 0.05);
+    float arm = 0.2 + 0.4 * amount + 0.1 * sin(t * 0.4);
+    float turn = atan2(p.y, p.x);
+    float w = TAU / 7.0;
+    float fold = abs(turn - w * floor(turn / w + 0.5));
+    float2 f = length(p) * float2(cos(fold), sin(fold));
+    float2 m = float2(f.x, -f.y);
+    float2 right = rot(f, -w);
+    float2 left = rot(f, w);
+    float2 other = rot(m, w);
+    float2 u = float2(1.0, 0.0);
+    float2 v = float2(1.0, 0.0);
+    float2 du = float2(cos(TAU / 112.0), sin(TAU / 112.0));
+    float2 dv = float2(cos(TAU / 44.8), -sin(TAU / 44.8));
+    float2 last = u * 0.66 + v * arm;
+    float d = 81.0;
+    for (int i = 0; i < 16; i++) {
+        u = float2(u.x * du.x - u.y * du.y, u.x * du.y + u.y * du.x);
+        v = float2(v.x * dv.x - v.y * dv.y, v.x * dv.y + v.y * dv.x);
+        float2 q = u * 0.66 + v * arm;
+        float2 b = q - last;
+        float k = 1.0 / dot(b, b);
+        d = min(d, min(near2(f, last, b, k), near2(m, last, b, k)));
+        d = min(d, min(near2(right, last, b, k), min(near2(left, last, b, k), near2(other, last, b, k))));
         last = q;
     }
+    d = sqrt(d);
+    float at = turn / TAU;
     float3 c = tint(at * 2.0 + t * 0.1, c1, c2);
     float head = pow(0.5 + 0.5 * cos((at - fract(t * 0.25)) * TAU), 12.0);
-    return c * glow(d1, 0.022) * 1.5 + c3 * glow(d1, 0.01) * (0.35 + head + 0.3 * pulse(beat));
+    return c * glow(d, 0.022) * 1.5 + c3 * glow(d, 0.01) * (0.35 + head + 0.3 * pulse(beat));
 }
 inline float2 project(float3 v, float a, float b) {
     v = float3(rot(v.xz, a), v.y).xzy;
@@ -444,6 +464,7 @@ FX(fx_lightning) {
         float q = t * 0.55 + fi * 0.27;
         float id = floor(q);
         float age = fract(q);
+        if (age > 0.9) { continue; }
         float2 h = hash22(float2(id, fi * 9.0));
         float2 s = rot(p, (h.y - 0.5) * 1.2);
         float y = s.y * 3.0 + id * 7.0;
@@ -614,19 +635,21 @@ FX(fx_network) {
         float2 q = rot(MID, 0.15 * sin(t * 0.1) + fk) * (5.0 + fk * 4.0) + fk * 30.0 + t * 0.12;
         float2 id = floor(q);
         float2 me = node(id, t);
+        float2 near[9];
         float line = 0.0;
         float dots = 0.0;
         for (int y = -1; y <= 1; y++) { for (int x = -1; x <= 1; x++) {
             float2 o = node(id + float2(float(x), float(y)), t);
+            near[y * 3 + x + 4] = o;
             float l = length(o - me);
             line += glow(segment(q, me, o), 0.014) * smoothstep(1.5, 0.7, l);
             float h = hash21(id + float2(float(x), float(y)) + 8.0);
             dots += glow(length(q - o), 0.05) * (0.5 + 0.5 * sin(t * 1.5 + h * 40.0));
         } }
-        float2 n = node(id + float2(0.0, 1.0), t);
-        float2 e = node(id + float2(1.0, 0.0), t);
-        float2 s = node(id - float2(0.0, 1.0), t);
-        float2 w = node(id - float2(1.0, 0.0), t);
+        float2 n = near[7];
+        float2 e = near[5];
+        float2 s = near[1];
+        float2 w = near[3];
         line += glow(segment(q, n, e), 0.014) * smoothstep(1.5, 0.7, length(n - e)) + glow(segment(q, e, s), 0.014) * smoothstep(1.5, 0.7, length(e - s));
         line += glow(segment(q, s, w), 0.014) * smoothstep(1.5, 0.7, length(s - w)) + glow(segment(q, w, n), 0.014) * smoothstep(1.5, 0.7, length(w - n));
         col += (tint(length(MID) - t * 0.1 + fk * 0.4, c1, c2) * line * (0.4 + amount * 0.8) + c3 * dots * (0.7 + 0.5 * pulse(beat))) * (1.0 - fk * 0.6);

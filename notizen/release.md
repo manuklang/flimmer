@@ -2,7 +2,7 @@ VJ-App für den Mac: Videos und Live-Effekte mischen, LED-Wand planen, live stre
 
 **Neu in 0.5**
 - 43 neue Live-Effekte, jetzt 50: Tunnel, Geometrie, Kaleidoskop und Co., Laser, Discokugel, Galaxie, Feuerwerk, Synthwave und mehr
-- Effekte in Gruppen und mit Suche
+- Effekte in Gruppen und mit Suche, eigene Medien daneben in einem eigenen Bereich
 - Livebild in 4K und 1440p, oben neben den Bildern je Sekunde wählbar
 - Stream mit eigener Bildgröße bis 4K und 35.000 kbit/s
 
