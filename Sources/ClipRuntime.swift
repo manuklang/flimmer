@@ -138,11 +138,7 @@ final class ClipRuntime {
                 guard let mask else { return }
                 u.b.z = Float(p.textStyle.rawValue)
                 gpu.pass(cmd, output, "f_text", [mask.sharp, mask.glow], u)
-            case .fire: gpu.pass(cmd, output, "f_fire", [], u)
-            case .water: gpu.pass(cmd, output, "f_water", [], u)
-            case .bubbles: gpu.pass(cmd, output, "f_bubbles", [], u)
-            case .matrix: gpu.pass(cmd, output, "f_matrix", [], u)
-            case .tunnel: gpu.pass(cmd, output, "f_tunnel", [], u)
+            default: gpu.pass(cmd, output, "f_\(g.rawValue)", [], u)
             }
         case .image, .video, .syphon, .ndi:
             if let video {

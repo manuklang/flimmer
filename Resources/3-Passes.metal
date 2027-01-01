@@ -30,6 +30,52 @@ GEN(f_bubbles) { return cover(fxBubbles(in.uv, u.a.x, u.a.y, ARGS), u.a.w); }
 GEN(f_matrix)  { return cover(fxMatrix(in.uv, u.a.x, u.a.y, ARGS), u.a.w); }
 GEN(f_tunnel)  { return cover(fxTunnel(in.uv, u.a.x, u.a.y, u.a.z, ARGS), u.a.w); }
 
+// Effektpaket aus 2-Loops.metal
+#define LOOP(name) GEN(f_##name) { return cover(fx_##name(in.uv, u.a.x, u.a.y, u.a.z, ARGS), u.a.w); }
+LOOP(triTunnel)
+LOOP(hexTunnel)
+LOOP(starTunnel)
+LOOP(squareTunnel)
+LOOP(wormhole)
+LOOP(spiral)
+LOOP(corridor)
+LOOP(triangles)
+LOOP(honeycomb)
+LOOP(cubes)
+LOOP(moire)
+LOOP(truchet)
+LOOP(checker)
+LOOP(spirograph)
+LOOP(wireframe)
+LOOP(kaleidoscope)
+LOOP(mandala)
+LOOP(plasma)
+LOOP(liquid)
+LOOP(fractal)
+LOOP(flower)
+LOOP(hypno)
+LOOP(lava)
+LOOP(lasers)
+LOOP(spotlights)
+LOOP(disco)
+LOOP(bokeh)
+LOOP(lightning)
+LOOP(aurora)
+LOOP(bars)
+LOOP(rays)
+LOOP(stars)
+LOOP(galaxy)
+LOOP(confetti)
+LOOP(fireworks)
+LOOP(snow)
+LOOP(network)
+LOOP(synthwave)
+LOOP(equalizer)
+LOOP(scope)
+LOOP(glitch)
+LOOP(pixels)
+LOOP(hearts)
+
 #define IN1 V in [[stage_in]], constant U &u [[buffer(0)]], texture2d<float> t0 [[texture(0)]]
 #define IN2 IN1, texture2d<float> t1 [[texture(1)]]
 

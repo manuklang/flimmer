@@ -367,6 +367,8 @@ enum SelfTest {
         func single(_ c: Clip) -> Project { var p = Project(); p.layers[0].clips[0] = c; p.layers[0].active = 0; return p }
         func brightness(_ px: [UInt8]) -> Double { px.isEmpty ? 0 : Double(px.reduce(0) { $0 + Int($1) }) / Double(px.count) - 255 / 4 }
 
+        check(Generator.allCases.count == 50 && Set(Generator.allCases.map(\.title)).count == 50, "50 Effekte mit eigenen Namen")
+        check(Generator.Group.allCases.flatMap(\.members).count == 50, "Jeder Effekt steht in einer Gruppe")
         // Jeder Effekt zeigt etwas und bewegt sich
         for g in Generator.allCases {
             let r = try FrameRenderer(gpu: gpu, width: w, height: h)
@@ -522,6 +524,18 @@ enum SelfTest {
             big.closeAll()
         }
         check(zip(light[1080]!, light[2160]!).allSatisfy { abs($0 - $1) < 0.03 }, "4K sieht aus wie 1080p: \(light[1080]!.map { ($0 * 100).rounded() }) und \(light[2160]!.map { ($0 * 100).rounded() }) %")
+        // Jeder Effekt einzeln in 4K: Keiner darf allein das Bild zum Ruckeln bringen
+        var cost: [(Generator, Double)] = []
+        for g in Generator.allCases {
+            let big = try FrameRenderer(gpu: gpu, width: 3840, height: 2160)
+            frames(single(Clip(g)), count: 4, big)
+            let t = CFAbsoluteTimeGetCurrent()
+            frames(single(Clip(g)), count: 10, big)
+            cost.append((g, (CFAbsoluteTimeGetCurrent() - t) / 10 * 1000))
+            big.closeAll()
+        }
+        cost.sort { $0.1 > $1.1 }
+        print("Teuerste Effekte in 4K, ms je Bild: " + cost.prefix(12).map { String(format: "%@ %.1f", $0.0.title, $0.1) }.joined(separator: ", "))
         let t1 = CFAbsoluteTimeGetCurrent()
         check(TextMask.make("KOKOLORES", width: 3840, height: 2160) != nil, "Text in 4K")
         print(String(format: "Text in 4K vorbereiten: %.0f ms", (CFAbsoluteTimeGetCurrent() - t1) * 1000))

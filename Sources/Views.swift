@@ -158,23 +158,28 @@ struct ClipImage: View {
 struct LibraryView: View {
     @EnvironmentObject var app: AppState
     private let columns = [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)]
-    private static let generators = Generator.allCases.map { Clip($0) }
+    private static let groups = Generator.Group.allCases.map { g in (group: g, clips: g.members.map { Clip($0) }) }
+    @State private var search = ""
+    /// Treffer im Namen des Effekts oder der Gruppe, Groß- und Kleinschreibung egal
+    private func found(_ g: Generator.Group, _ clips: [Clip]) -> [Clip] {
+        let s = search.trimmingCharacters(in: .whitespaces)
+        return s.isEmpty || g.title.localizedCaseInsensitiveContains(s) ? clips : clips.filter { $0.name.localizedCaseInsensitiveContains(s) }
+    }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
-                Heading("Live-Effekte")
-                LazyVGrid(columns: columns, spacing: 8) {
-                    ForEach(Self.generators) { c in
-                        tile(c, token: "gen:\(c.source.generator!.rawValue)")
+                TextField("Effekt suchen", text: $search).textFieldStyle(.roundedBorder)
+                let hits = Self.groups.map { ($0.group, found($0.group, $0.clips)) }.filter { !$0.1.isEmpty }
+                if hits.isEmpty { Text("Kein Effekt heißt so.").font(.system(size: 12)).foregroundStyle(Look.dim) }
+                // Ein Raster mit Abschnitten: So entstehen nur die sichtbaren Kacheln
+                LazyVGrid(columns: columns, alignment: .leading, spacing: 8) {
+                    ForEach(hits, id: \.0) { group, clips in
+                        Section {
+                            ForEach(clips) { c in tile(c, token: "gen:\(c.source.generator!.rawValue)") }
+                            if group == .text { logoButton }
+                        } header: { Heading(group.title).padding(.top, 4) }
                     }
-                    Button { app.pickLogo() } label: {
-                        VStack(spacing: 4) {
-                            RoundedRectangle(cornerRadius: 7).strokeBorder(.white.opacity(0.2), style: .init(lineWidth: 1, dash: [4])).aspectRatio(16 / 9, contentMode: .fit)
-                                .overlay { Image(systemName: "seal").foregroundStyle(Look.dim) }
-                            Text("Logo…").font(.system(size: 11)).foregroundStyle(Look.dim)
-                        }.contentShape(Rectangle())
-                    }.buttonStyle(.plain).help("Logo-Bild wählen, am besten ein PNG mit Transparenz")
                 }
                 HStack {
                     Heading("Meine Medien")
@@ -199,6 +204,16 @@ struct LibraryView: View {
         .frame(maxHeight: .infinity)
         .panel()
         .onDrop(of: [.fileURL], isTargeted: nil) { app.drop($0, at: nil) }
+    }
+
+    private var logoButton: some View {
+        Button { app.pickLogo() } label: {
+            VStack(spacing: 4) {
+                RoundedRectangle(cornerRadius: 7).strokeBorder(.white.opacity(0.2), style: .init(lineWidth: 1, dash: [4])).aspectRatio(16 / 9, contentMode: .fit)
+                    .overlay { Image(systemName: "seal").foregroundStyle(Look.dim) }
+                Text("Logo…").font(.system(size: 11)).foregroundStyle(Look.dim)
+            }.contentShape(Rectangle())
+        }.buttonStyle(.plain).help("Logo-Bild wählen, am besten ein PNG mit Transparenz")
     }
 
     private func tile(_ c: Clip, token: String) -> some View {
@@ -333,7 +348,11 @@ struct CellView: View {
                     .accessibilityAction { app.select(cell) }
             } else {
                 Menu {
-                    ForEach(Generator.allCases) { g in Button { app.put(Clip(g), at: cell) } label: { Label(g.title, systemImage: g.icon) } }
+                    ForEach(Generator.Group.allCases) { group in
+                        Menu(group.title) {
+                            ForEach(group.members) { g in Button { app.put(Clip(g), at: cell) } label: { Label(g.title, systemImage: g.icon) } }
+                        }
+                    }
                     Divider()
                     Button("Video oder Bild…") {
                         if let c = app.importFiles(app.pickFiles(multiple: false)).first { app.put(c, at: cell) }

@@ -30,7 +30,7 @@ final class GPU {
     init() throws {
         guard let d = MTLCreateSystemDefaultDevice() else { throw GPUError(errorDescription: "Dieser Mac unterstützt Metal nicht.") }
         device = d
-        let source = try ["1-Prelude", "2-Effects", "3-Passes"].map { name -> String in
+        let source = try ["1-Prelude", "2-Effects", "2-Loops", "3-Passes"].map { name -> String in
             guard let url = Bundle.main.url(forResource: name, withExtension: "metal") else {
                 throw GPUError(errorDescription: "\(name).metal fehlt in der App. Bitte Flimmer neu bauen.")
             }

@@ -66,7 +66,7 @@ struct ClipSettings: View {
                 Picker("Stil", selection: $clip.params.textStyle) { ForEach(TextStyle.allCases) { Text($0.title).tag($0) } }
             }
             Picker("Farben", selection: $clip.params.palette) { ForEach(Palette.allCases) { Text($0.title).tag($0) } }
-            SliderRow(title: amountTitle(g), value: $clip.params.amount)
+            SliderRow(title: g.amountTitle, value: $clip.params.amount)
             SliderRow(title: "Tempo", value: $clip.params.speed, range: 0...3)
             SliderRow(title: "Größe", value: $clip.params.scale, range: 0.3...2.5)
             SliderRow(title: "Hintergrund", value: $clip.params.background).help("0 % lässt untere Ebenen durchscheinen, 100 % deckt sie schwarz ab")
@@ -92,15 +92,6 @@ struct ClipSettings: View {
             p.palette = clip.source.generator?.defaultPalette ?? .neon
             clip.params = p
         }.buttonStyle(.link).font(.system(size: 12))
-    }
-
-    private func amountTitle(_ g: Generator) -> String {
-        switch g {
-        case .bubbles: return "Menge"
-        case .matrix: return "Dichte"
-        case .smoke: return "Wirbel"
-        default: return "Stärke"
-        }
     }
 }
 
