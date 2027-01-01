@@ -179,7 +179,9 @@ private struct ScreenPicker: View {
 private struct ResolutionPicker: View {
     @ObservedObject var app: AppState
     var body: some View {
-        Picker("Auflösung", selection: $app.project.height) { Text("720p").tag(720); Text("1080p").tag(1080) }
+        Picker("Auflösung", selection: $app.project.height) {
+            ForEach(Project.sizes, id: \.0) { s in Text(verbatim: "\(s.1) (\(s.0 * 16 / 9) × \(s.0))").tag(s.0) }
+        }
     }
 }
 

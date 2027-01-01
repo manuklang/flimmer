@@ -48,6 +48,7 @@ fieldset input:focus-visible + span { outline: 3px solid var(--violett); outline
 .teil p { margin-top: 16px; }
 .teil .text { position: sticky; top: 32px; }
 .teil img { border-radius: 12px; }
+.bilder { display: grid; gap: 28px; }
 
 .start { margin-top: clamp(72px, 10vw, 140px); padding: clamp(28px, 5vw, 72px); background: var(--tinte); color: #fff; display: grid; grid-template-columns: 1fr 1.3fr; gap: 32px 64px; }
 .start .laden { background: var(--gelb); color: var(--tinte); }

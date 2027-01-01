@@ -9,7 +9,7 @@ enum Main {
         if let i = args.firstIndex(of: "--selftest") {
             exit(SelfTest.run(folder: i + 1 < args.count ? args[i + 1] : NSTemporaryDirectory()) ? 0 : 1)
         }
-        if let i = args.firstIndex(of: "--streamtest"), i + 2 < args.count { exit(SelfTest.stream(to: args[i + 1], key: args[i + 2]) ? 0 : 1) }
+        if let i = args.firstIndex(of: "--streamtest"), i + 2 < args.count { exit(SelfTest.stream(to: args[i + 1], key: args[i + 2], height: i + 3 < args.count ? Int(args[i + 3]) ?? 720 : 720) ? 0 : 1) }
         FlimmerApp.main()
     }
 }

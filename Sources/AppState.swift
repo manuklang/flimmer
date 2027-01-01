@@ -1,3 +1,4 @@
+import Metal
 import AVFoundation
 import AppKit
 import SwiftUI
@@ -38,7 +39,7 @@ final class AppState: ObservableObject {
     } }
     @Published private(set) var streaming = false
     @Published var stream = StreamSettings() { didSet {
-        store(stream.server, "streamServer"); store(stream.kbps, "streamKbps"); store(stream.sound, "streamSound")
+        store(stream.server, "streamServer"); store(stream.kbps, "streamKbps"); store(stream.sound, "streamSound"); store(stream.height, "streamHeight")
         if stream.sound != oldValue.sound { applySound() }
     } }
     private var keyLoaded = false
@@ -61,7 +62,7 @@ final class AppState: ObservableObject {
 
     init(demo: Bool) throws {
         self.demo = demo
-        var p = Project.starter()
+        var p = Self.fresh()
         var note: String?
         var restored = false
         if demo {
@@ -102,7 +103,8 @@ final class AppState: ObservableObject {
         if let a = d.data(forKey: "dmxAdapter").flatMap({ try? JSONDecoder().decode(USBAdapter.self, from: $0) }) { usb = a }
         useUSB = d.bool(forKey: "dmxUSB")
         sending = d.bool(forKey: "dmx")
-        stream = StreamSettings(server: d.string(forKey: "streamServer") ?? "", key: "", kbps: d.object(forKey: "streamKbps") as? Int ?? 6000, sound: d.bool(forKey: "streamSound"))
+        stream = StreamSettings(server: d.string(forKey: "streamServer") ?? "", key: "", kbps: d.object(forKey: "streamKbps") as? Int ?? 6000, sound: d.bool(forKey: "streamSound"),
+                                height: Project.sizes.map(\.0).first { $0 == d.integer(forKey: "streamHeight") } ?? 1080)
         // Beobachter greifen in init nicht, deshalb erst danach einschalten
         let on = (d.bool(forKey: "syphon"), d.bool(forKey: "ndi"))
         DispatchQueue.main.async { [self] in
@@ -328,7 +330,13 @@ final class AppState: ObservableObject {
         dirty = false
         writeAutosave()
     }
-    func new() { if mayReplace() { replace(.starter(), url: nil) } }
+    func new() { if mayReplace() { replace(Self.fresh(), url: nil) } }
+    /// Startprojekt, in 4K auf Macs mit Apple-Chip
+    private static func fresh() -> Project {
+        var p = Project.starter()
+        if MTLCreateSystemDefaultDevice()?.supportsFamily(.apple7) == true { p.height = 2160 }
+        return p
+    }
     func openPanel() {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.flimmer]

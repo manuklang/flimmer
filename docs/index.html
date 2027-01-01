@@ -34,7 +34,7 @@
   </section>
   <canvas id="wand" role="img" aria-label="Ein Meter LED-Wand, auf der ein Effekt aus Flimmer läuft"></canvas>
   <div class="regler">
-    <fieldset><legend>Effekt</legend><label><input type="radio" name="effekt" value="tunnel" checked><span>Tunnel</span></label><label><input type="radio" name="effekt" value="feuer"><span>Feuer</span></label><label><input type="radio" name="effekt" value="wasser"><span>Wasser</span></label><label><input type="radio" name="effekt" value="blasen"><span>Blasen</span></label><label><input type="radio" name="effekt" value="matrix"><span>Matrix</span></label><label><input type="radio" name="effekt" value="text"><span>Text</span></label></fieldset>
+    <fieldset><legend>Effekt</legend><label><input type="radio" name="effekt" value="tunnel" checked><span>Tunnel</span></label><label><input type="radio" name="effekt" value="feuer"><span>Feuer</span></label><label><input type="radio" name="effekt" value="wasser"><span>Wasser</span></label><label><input type="radio" name="effekt" value="blasen"><span>Blasen</span></label><label><input type="radio" name="effekt" value="matrix"><span>Matrix</span></label><label><input type="radio" name="effekt" value="text"><span>Text</span></label><label><input type="radio" name="effekt" value="synthwave"><span>Synthwave</span></label><label><input type="radio" name="effekt" value="kaleidoskop"><span>Kaleidoskop</span></label><label><input type="radio" name="effekt" value="disco"><span>Discokugel</span></label><label><input type="radio" name="effekt" value="waben"><span>Waben</span></label><label><input type="radio" name="effekt" value="sterne"><span>Sternenflug</span></label><label><input type="radio" name="effekt" value="equalizer"><span>Equalizer</span></label></fieldset>
     <label class="pitch">Pitch <input type="range" id="pitch" min="0" max="11" value="3"><span id="info"></span></label>
     <button id="stop" type="button">Anhalten</button>
   </div>
@@ -42,10 +42,13 @@
   <section class="teil" id="mischen">
     <div class="text">
       <h2>Vier Ebenen, eine Vorschau, ein Takt</h2>
-      <p>Zieh Videos, Bilder und Effekte ins Raster. Ein Klick zeigt den Clip in der Vorschau, ein Doppelklick bringt ihn live.</p>
+      <p>50 Live-Effekte sind dabei, von Tunnel bis Polarlicht. Zieh sie mit deinen Videos und Bildern ins Raster. Ein Klick zeigt den Clip in der Vorschau, ein Doppelklick bringt ihn live.</p>
       <p>Elf Mischmodi, A/B-Regler, Neon und Glitch. Tippe den Takt mit, dann folgen Tunnel und Puls der Musik. Den Rauch malst du mit der Maus.</p>
     </div>
+    <div class="bilder">
     <img src="bilder/mischen.jpg" alt="Flimmer beim Mischen: links die Effekte, in der Mitte Vorschau und Livebild über dem Clip-Raster" width="1440" height="900" loading="lazy">
+    <img src="flimmer-effekte.jpg" alt="49 der 50 Live-Effekte als Kacheln, darunter Tunnel, Kaleidoskop, Discokugel, Laser, Galaxie, Feuerwerk und Synthwave" width="1484" height="845" loading="lazy">
+    </div>
   </section>
   <section class="teil" id="led">
     <div class="text">
@@ -107,7 +110,7 @@
       <h3>Mischen</h3>
       <dl>
         <div><dt>32</dt><dd>Clip-Felder: 4 Ebenen mit je 8 Plätzen, dazu eine Mediathek ohne feste Grenze</dd></div>
-        <div><dt>7</dt><dd>Live-Effekte: Rauch, Feuer, Wasser, Blasen, Matrix-Regen, Tunnel, Text. Den Rauch malst du mit der Maus</dd></div>
+        <div><dt>50</dt><dd>Live-Effekte in 8 Gruppen, mit Suche. Jeder mit eigenen Farben, Stärke, Tempo und Größe. Den Rauch malst du mit der Maus</dd></div>
         <div><dt>7</dt><dd>Farbpaletten: Neon, Feuer, Ozean, Grün, Magenta, Gold, Weiß</dd></div>
         <div><dt>5</dt><dd>Textstile: LED, Neon, Titel, Welle, Glitch</dd></div>
         <div><dt>6</dt><dd>Bewegungen für Bilder und Videos: Puls, Schweben, Drehen 2D, Drehen 3D, Abprallen, Glitch</dd></div>
@@ -115,7 +118,21 @@
         <div><dt>3</dt><dd>Effekte je Ebene: Neon, Glitch und Strobo mit ½, 1, 2 oder 4 Blitzen je Taktschlag</dd></div>
         <div><dt>20–400</dt><dd>BPM, eingetippt oder über „Tap“ mitgeklopft</dd></div>
         <div><dt>0–3</dt><dd>faches Tempo je Clip, dazu Größe, Lautstärke und Bild füllen</dd></div>
-        <div><dt>60</dt><dd>Bilder je Sekunde in 720p oder 1080p. Vorschau und Livebild getrennt, A/B-Regler, Blackout</dd></div>
+        <div><dt>4K</dt><dd>Livebild mit 3840 × 2160, wahlweise 1440p, 1080p oder 720p</dd></div>
+        <div><dt>60</dt><dd>Bilder je Sekunde, in 4K je nach Mac und Zahl der Ebenen. Vorschau und Livebild getrennt, A/B-Regler, Blackout</dd></div>
+      </dl>
+    </div>
+    <div class="werte">
+      <h3>Die 50 Live-Effekte</h3>
+      <dl>
+        <div><dt>7</dt><dd>Natur: Rauch, Feuer, Wasser, Blasen, Blitze, Polarlicht, Schnee</dd></div>
+        <div><dt>8</dt><dd>Tunnel: Tunnel, Dreieck-Tunnel, Sechseck-Tunnel, Stern-Tunnel, Würfel-Tunnel, Wurmloch, Spirale, Neon-Korridor</dd></div>
+        <div><dt>8</dt><dd>Geometrie: Dreiecke, Waben, Würfelmuster, Moiré, Schleifen, Schachbrett, Spirograph, Drahtgitter</dd></div>
+        <div><dt>8</dt><dd>Psychedelisch: Kaleidoskop, Mandala, Plasma, Flüssige Farbe, Fraktal, Blüte, Hypnose, Lavalampe</dd></div>
+        <div><dt>6</dt><dd>Licht: Laser, Scheinwerfer, Discokugel, Bokeh, Lichtröhren, Strahlen</dd></div>
+        <div><dt>6</dt><dd>Weltraum und Teilchen: Sternenflug, Galaxie, Konfetti, Feuerwerk, Netzwerk, Herzen</dd></div>
+        <div><dt>6</dt><dd>Retro und Technik: Matrix-Regen, Synthwave, Equalizer, Oszilloskop, Bildstörung, Pixel</dd></div>
+        <div><dt>1</dt><dd>Text und Logo: Text</dd></div>
       </dl>
     </div>
     <div class="werte">
@@ -138,7 +155,8 @@
         <div><dt>NDI®</dt><dd>Livebild mit bis zu 60 Bildern je Sekunde an Geräte im Netzwerk, und NDI-Quellen als Clip herein. Braucht die kostenlose NDI-Laufzeit</dd></div>
         <div><dt>Syphon</dt><dd>Livebild an Programme auf demselben Mac, etwa OBS, Resolume oder MadMapper, und deren Bild als Clip herein. Eingebaut</dd></div>
         <div><dt>RTMP</dt><dd>und RTMPS direkt aus Flimmer: YouTube, Twitch, Facebook oder ein eigener Server</dd></div>
-        <div><dt>2500–9000</dt><dd>kbit/s in 4 Stufen, H.264 mit 30 Bildern je Sekunde</dd></div>
+        <div><dt>720p–4K</dt><dd>Bildgröße des Streams, unabhängig vom Livebild</dd></div>
+        <div><dt>2500–35000</dt><dd>kbit/s in 7 Stufen, H.264 mit 30 Bildern je Sekunde</dd></div>
         <div><dt>48 kHz</dt><dd>Stereoton als AAC vom Audioeingang des Macs, oder stumm</dd></div>
         <div><dt>3 s</dt><dd>bis zum neuen Versuch, wenn die Verbindung abreißt. Ist die Leitung zu langsam, fallen einzelne Bilder aus</dd></div>
         <div><dt>3 Wege</dt><dd>gleichzeitig, auch ohne angeschlossenen Ausgabe-Bildschirm. Der Streamschlüssel liegt im Schlüsselbund</dd></div>

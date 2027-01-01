@@ -92,12 +92,13 @@ struct TopBar: View {
             if app.streaming { StreamBadge() }
             if app.testPattern { Label("Testbild", systemImage: "squareshape.split.3x3").font(.system(size: 11)).foregroundStyle(.yellow) }
             TimelineView(.periodic(from: .now, by: 1)) { _ in
-                Text("\(app.engine.fps) Bilder/s").font(.system(size: 11).monospacedDigit()).foregroundStyle(Look.dim)
+                let slow = (1..<50).contains(app.engine.fps)
+                Text("\(app.engine.fps) Bilder/s").font(.system(size: 11).monospacedDigit()).foregroundStyle(slow ? AnyShapeStyle(.yellow) : AnyShapeStyle(Look.dim))
+                    .help(slow ? "Zu viel für diesen Mac. Eine kleinere Auflösung läuft flüssiger." : "Flimmer rendert höchstens 60 Bilder je Sekunde")
             }
             Picker("Auflösung", selection: $app.project.height) {
-                Text("720p").tag(720)
-                Text("1080p").tag(1080)
-            }.labelsHidden().fixedSize().help("Auflösung der Ausgabe")
+                ForEach(Project.sizes, id: \.0) { Text($0.1).tag($0.0) }
+            }.labelsHidden().fixedSize().help("Auflösung des Livebilds")
             Button { app.blackout.toggle() } label: { Label("Blackout", systemImage: app.blackout ? "moon.fill" : "moon") }
                 .tint(app.blackout ? Look.live : nil).buttonStyle(.borderedProminent.when(app.blackout))
                 .help("Ausgabe schwarz schalten (⌘B)")
@@ -157,54 +158,81 @@ struct ClipImage: View {
 struct LibraryView: View {
     @EnvironmentObject var app: AppState
     private let columns = [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)]
-    private static let generators = Generator.allCases.map { Clip($0) }
+    private static let groups = Generator.Group.allCases.map { g in (group: g, clips: g.members.map { Clip($0) }) }
+    @State private var search = ""
+    @State private var media = false
+    /// Treffer im Namen des Effekts oder der Gruppe, Groß- und Kleinschreibung egal
+    private func found(_ g: Generator.Group, _ clips: [Clip]) -> [Clip] {
+        let s = search.trimmingCharacters(in: .whitespaces)
+        return s.isEmpty || g.title.localizedCaseInsensitiveContains(s) ? clips : clips.filter { $0.name.localizedCaseInsensitiveContains(s) }
+    }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
-                Heading("Live-Effekte")
-                LazyVGrid(columns: columns, spacing: 8) {
-                    ForEach(Self.generators) { c in
-                        tile(c, token: "gen:\(c.source.generator!.rawValue)")
-                    }
-                    Button { app.pickLogo() } label: {
-                        VStack(spacing: 4) {
-                            RoundedRectangle(cornerRadius: 7).strokeBorder(.white.opacity(0.2), style: .init(lineWidth: 1, dash: [4])).aspectRatio(16 / 9, contentMode: .fit)
-                                .overlay { Image(systemName: "seal").foregroundStyle(Look.dim) }
-                            Text("Logo…").font(.system(size: 11)).foregroundStyle(Look.dim)
-                        }.contentShape(Rectangle())
-                    }.buttonStyle(.plain).help("Logo-Bild wählen, am besten ein PNG mit Transparenz")
-                }
-                HStack {
-                    Heading("Meine Medien")
-                    Spacer()
-                    Button { app.importFiles(app.pickFiles()) } label: { Label("Hinzufügen", systemImage: "plus").labelStyle(.iconOnly) }
-                        .buttonStyle(.borderless).help("Videos und Bilder hinzufügen (⌘I)")
-                }.padding(.top, 6)
-                if app.project.library.isEmpty {
-                    Text("Ziehe Videos oder Bilder hierher.").font(.system(size: 12)).foregroundStyle(Look.dim)
-                        .frame(maxWidth: .infinity, minHeight: 70)
-                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.white.opacity(0.16), style: .init(lineWidth: 1, dash: [4])))
-                }
-                InputButton()
-                LazyVGrid(columns: columns, spacing: 8) {
-                    ForEach(app.project.library) { c in
-                        tile(c, token: "lib:\(c.id.uuidString)")
-                            .contextMenu { Button("Aus Mediathek entfernen") { app.project.library.removeAll { $0.id == c.id } } }
-                    }
-                }
+                Picker("Mediathek", selection: $media) { Text("Effekte").tag(false); Text("Medien").tag(true) }
+                    .pickerStyle(.segmented).labelsHidden()
+                if media { mediaView } else { effects }
             }.padding(12)
         }
         .frame(maxHeight: .infinity)
         .panel()
         .onDrop(of: [.fileURL], isTargeted: nil) { app.drop($0, at: nil) }
+        // Neue Dateien sofort zeigen, auch wenn sie über das Menü kamen
+        .onChange(of: app.project.library.count) { [n = app.project.library.count] in if $0 > n { media = true } }
+    }
+
+    @ViewBuilder private var effects: some View {
+        TextField("Effekt suchen", text: $search).textFieldStyle(.roundedBorder)
+        let hits = Self.groups.map { ($0.group, found($0.group, $0.clips)) }.filter { !$0.1.isEmpty }
+        if hits.isEmpty { Text("Kein Effekt heißt so.").font(.system(size: 12)).foregroundStyle(Look.dim) }
+        // Ein Raster mit Abschnitten: So entstehen nur die sichtbaren Kacheln
+        LazyVGrid(columns: columns, alignment: .leading, spacing: 8) {
+            ForEach(hits, id: \.0) { group, clips in
+                Section {
+                    ForEach(clips) { c in tile(c, token: "gen:\(c.source.generator!.rawValue)") }
+                    if group == .text { logoButton }
+                } header: { Heading(group.title).padding(.top, 4) }
+            }
+        }
+    }
+
+    @ViewBuilder private var mediaView: some View {
+        HStack {
+            Heading("Meine Medien")
+            Spacer()
+            Button { app.importFiles(app.pickFiles()) } label: { Label("Hinzufügen", systemImage: "plus").labelStyle(.iconOnly) }
+                .buttonStyle(.borderless).help("Videos und Bilder hinzufügen (⌘I)")
+        }.padding(.top, 6)
+        if app.project.library.isEmpty {
+            Text("Ziehe Videos oder Bilder hierher.").font(.system(size: 12)).foregroundStyle(Look.dim)
+                .frame(maxWidth: .infinity, minHeight: 70)
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.white.opacity(0.16), style: .init(lineWidth: 1, dash: [4])))
+        }
+        InputButton()
+        LazyVGrid(columns: columns, spacing: 8) {
+            ForEach(app.project.library) { c in
+                tile(c, token: "lib:\(c.id.uuidString)")
+                    .contextMenu { Button("Aus Mediathek entfernen") { app.project.library.removeAll { $0.id == c.id } } }
+            }
+        }
+    }
+
+    private var logoButton: some View {
+        Button { app.pickLogo() } label: {
+            VStack(spacing: 4) {
+                RoundedRectangle(cornerRadius: 7).strokeBorder(.white.opacity(0.2), style: .init(lineWidth: 1, dash: [4])).aspectRatio(16 / 9, contentMode: .fit)
+                    .overlay { Image(systemName: "seal").foregroundStyle(Look.dim) }
+                Text("Logo…").font(.system(size: 11)).foregroundStyle(Look.dim)
+            }.contentShape(Rectangle())
+        }.buttonStyle(.plain).help("Logo-Bild wählen, am besten ein PNG mit Transparenz")
     }
 
     private func tile(_ c: Clip, token: String) -> some View {
         VStack(spacing: 4) {
             ClipImage(clip: c).aspectRatio(16 / 9, contentMode: .fit).clipShape(RoundedRectangle(cornerRadius: 7))
                 .overlay(alignment: .bottomTrailing) { if c.source.isVideo { Image(systemName: "video.fill").font(.system(size: 9)).padding(4) } }
-            Text(c.name).font(.system(size: 11)).foregroundStyle(Look.dim).lineLimit(1)
+            Text(c.name).font(.system(size: 11)).foregroundStyle(Look.dim).lineLimit(1).minimumScaleFactor(0.75)
         }
         .contentShape(Rectangle())
         .onDrag { NSItemProvider(object: token as NSString) }
@@ -332,7 +360,11 @@ struct CellView: View {
                     .accessibilityAction { app.select(cell) }
             } else {
                 Menu {
-                    ForEach(Generator.allCases) { g in Button { app.put(Clip(g), at: cell) } label: { Label(g.title, systemImage: g.icon) } }
+                    ForEach(Generator.Group.allCases) { group in
+                        Menu(group.title) {
+                            ForEach(group.members) { g in Button { app.put(Clip(g), at: cell) } label: { Label(g.title, systemImage: g.icon) } }
+                        }
+                    }
                     Divider()
                     Button("Video oder Bild…") {
                         if let c = app.importFiles(app.pickFiles(multiple: false)).first { app.put(c, at: cell) }

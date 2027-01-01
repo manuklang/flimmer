@@ -2,6 +2,14 @@ import Foundation
 
 enum Generator: String, Codable, CaseIterable, Identifiable {
     case smoke, fire, water, bubbles, matrix, tunnel, text
+    // Effektpaket: je eine Formel in 2-Loops.metal mit gleichem Namen
+    case triTunnel, hexTunnel, starTunnel, squareTunnel, wormhole, spiral, corridor
+    case triangles, honeycomb, cubes, moire, truchet, checker, spirograph, wireframe
+    case kaleidoscope, mandala, plasma, liquid, fractal, flower, hypno, lava
+    case lasers, spotlights, disco, bokeh, bars, rays
+    case stars, galaxy, confetti, fireworks, network, hearts
+    case lightning, aurora, snow
+    case synthwave, equalizer, scope, glitch, pixels
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -12,7 +20,79 @@ enum Generator: String, Codable, CaseIterable, Identifiable {
         case .matrix: return "Matrix-Regen"
         case .tunnel: return "Tunnel"
         case .text: return "Text"
+        case .triTunnel: return "Dreieck-Tunnel"
+        case .hexTunnel: return "Sechseck-Tunnel"
+        case .starTunnel: return "Stern-Tunnel"
+        case .squareTunnel: return "Würfel-Tunnel"
+        case .wormhole: return "Wurmloch"
+        case .spiral: return "Spirale"
+        case .corridor: return "Neon-Korridor"
+        case .triangles: return "Dreiecke"
+        case .honeycomb: return "Waben"
+        case .cubes: return "Würfelmuster"
+        case .moire: return "Moiré"
+        case .truchet: return "Schleifen"
+        case .checker: return "Schachbrett"
+        case .spirograph: return "Spirograph"
+        case .wireframe: return "Drahtgitter"
+        case .kaleidoscope: return "Kaleidoskop"
+        case .mandala: return "Mandala"
+        case .plasma: return "Plasma"
+        case .liquid: return "Flüssige Farbe"
+        case .fractal: return "Fraktal"
+        case .flower: return "Blüte"
+        case .hypno: return "Hypnose"
+        case .lava: return "Lavalampe"
+        case .lasers: return "Laser"
+        case .spotlights: return "Scheinwerfer"
+        case .disco: return "Discokugel"
+        case .bokeh: return "Bokeh"
+        case .bars: return "Lichtröhren"
+        case .rays: return "Strahlen"
+        case .stars: return "Sternenflug"
+        case .galaxy: return "Galaxie"
+        case .confetti: return "Konfetti"
+        case .fireworks: return "Feuerwerk"
+        case .network: return "Netzwerk"
+        case .hearts: return "Herzen"
+        case .lightning: return "Blitze"
+        case .aurora: return "Polarlicht"
+        case .snow: return "Schnee"
+        case .synthwave: return "Synthwave"
+        case .equalizer: return "Equalizer"
+        case .scope: return "Oszilloskop"
+        case .glitch: return "Bildstörung"
+        case .pixels: return "Pixel"
         }
+    }
+    var group: Group {
+        switch self {
+        case .tunnel, .triTunnel, .hexTunnel, .starTunnel, .squareTunnel, .wormhole, .spiral, .corridor: return .tunnel
+        case .triangles, .honeycomb, .cubes, .moire, .truchet, .checker, .spirograph, .wireframe: return .shapes
+        case .kaleidoscope, .mandala, .plasma, .liquid, .fractal, .flower, .hypno, .lava: return .trippy
+        case .lasers, .spotlights, .disco, .bokeh, .bars, .rays: return .light
+        case .stars, .galaxy, .confetti, .fireworks, .network, .hearts: return .space
+        case .smoke, .fire, .water, .bubbles, .lightning, .aurora, .snow: return .nature
+        case .matrix, .synthwave, .equalizer, .scope, .glitch, .pixels: return .retro
+        case .text: return .text
+        }
+    }
+    enum Group: String, CaseIterable, Identifiable {
+        case nature, tunnel, shapes, trippy, light, space, retro, text
+        var id: String { rawValue }
+        var title: String {
+            switch self {
+            case .nature: return "Natur"
+            case .tunnel: return "Tunnel"
+            case .shapes: return "Geometrie"
+            case .trippy: return "Psychedelisch"
+            case .light: return "Licht"
+            case .space: return "Weltraum und Teilchen"
+            case .retro: return "Retro und Technik"
+            case .text: return "Text und Logo"
+            }
+        }
+        var members: [Generator] { Generator.allCases.filter { $0.group == self } }
     }
     var icon: String {
         switch self {
@@ -23,14 +103,37 @@ enum Generator: String, Codable, CaseIterable, Identifiable {
         case .matrix: return "chevron.left.forwardslash.chevron.right"
         case .tunnel: return "circle.circle"
         case .text: return "textformat"
+        default:
+            switch group {
+            case .nature: return "leaf.fill"
+            case .tunnel: return "circle.circle"
+            case .shapes: return "hexagon.fill"
+            case .trippy: return "camera.filters"
+            case .light: return "rays"
+            case .space: return "sparkles"
+            case .retro: return "waveform"
+            case .text: return "textformat"
+            }
         }
     }
     var defaultPalette: Palette {
         switch self {
-        case .fire: return .fire
+        case .fire, .lava: return .fire
         case .water: return .ocean
-        case .matrix: return .green
+        case .matrix, .aurora: return .green
+        case .hearts, .synthwave, .liquid: return .magenta
+        case .snow: return .white
+        case .bokeh, .galaxy: return .gold
         default: return .neon
+        }
+    }
+    /// Wofür der Regler „Stärke“ bei diesem Effekt steht
+    var amountTitle: String {
+        switch self {
+        case .bubbles, .bokeh, .stars, .confetti, .snow, .hearts: return "Menge"
+        case .matrix, .moire: return "Dichte"
+        case .smoke, .triTunnel, .hexTunnel, .spiral, .liquid: return "Wirbel"
+        default: return "Stärke"
         }
     }
 }
@@ -179,8 +282,10 @@ struct CellRef: Codable, Hashable {
 }
 
 struct Project: Codable, Equatable {
-    static let currentVersion = 3
+    static let currentVersion = 4
     static let layerCount = 4
+    /// Bildhöhen des Livebilds, immer 16:9
+    static let sizes = [(720, "720p"), (1080, "1080p"), (1440, "1440p"), (2160, "4K")]
     var version = Project.currentVersion
     var layers = [Layer](repeating: Layer(), count: Project.layerCount)   // Index 0 liegt unten
     var library: [Clip] = []
@@ -217,7 +322,7 @@ struct Project: Codable, Equatable {
         guard head.version <= currentVersion else { throw LoadError.newer }
         guard let p = try? JSONDecoder().decode(Project.self, from: data),
               p.layers.count == layerCount, p.layers.allSatisfy({ $0.clips.count == Layer.columns }),
-              (20...400).contains(p.bpm), [720, 1080].contains(p.height),
+              (20...400).contains(p.bpm), sizes.contains(where: { $0.0 == p.height }),
               p.wall.isValid, p.mapping.isValid, p.lighting.isValid else { throw LoadError.damaged }
         return p
     }
@@ -228,8 +333,8 @@ struct Project: Codable, Equatable {
         func make(_ g: Generator, _ change: (inout Clip) -> Void = { _ in }) -> Clip { var c = Clip(g); change(&c); return c }
         p.layers[0].clips = [make(.tunnel), make(.water), make(.fire), make(.smoke),
                              make(.tunnel) { $0.name = "Tunnel Feuer"; $0.params.palette = .fire },
-                             make(.water) { $0.name = "Wasser Magenta"; $0.params.palette = .magenta }, nil, nil]
-        p.layers[1].clips = [make(.smoke), make(.bubbles), make(.matrix), make(.fire) { $0.name = "Feuer Neon"; $0.params.palette = .neon }, nil, nil, nil, nil]
+                             make(.water) { $0.name = "Wasser Magenta"; $0.params.palette = .magenta }, make(.kaleidoscope), make(.synthwave)]
+        p.layers[1].clips = [make(.smoke), make(.bubbles), make(.matrix), make(.fire) { $0.name = "Feuer Neon"; $0.params.palette = .neon }, make(.stars), make(.lasers), make(.confetti), make(.disco)]
         p.layers[1].blend = .screen
         p.layers[2].clips = TextStyle.allCases.map { s in make(.text) { $0.name = "Text " + s.title; $0.params.textStyle = s } } + [nil, nil, nil]
         p.layers[2].blend = .screen

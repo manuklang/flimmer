@@ -30,7 +30,7 @@ final class GPU {
     init() throws {
         guard let d = MTLCreateSystemDefaultDevice() else { throw GPUError(errorDescription: "Dieser Mac unterstützt Metal nicht.") }
         device = d
-        let source = try ["1-Prelude", "2-Effects", "3-Passes"].map { name -> String in
+        let source = try ["1-Prelude", "2-Effects", "2-Loops", "3-Passes"].map { name -> String in
             guard let url = Bundle.main.url(forResource: name, withExtension: "metal") else {
                 throw GPUError(errorDescription: "\(name).metal fehlt in der App. Bitte Flimmer neu bauen.")
             }
@@ -165,10 +165,11 @@ final class GPU {
 /// Text als weiße Schrift auf Schwarz, dazu eine weichgezeichnete Fassung für das Leuchten
 enum TextMask {
     static func make(_ text: String, width: Int, height: Int) -> (sharp: CGImage, glow: CGImage)? {
-        guard let sharp = draw(text, width, height), let small = GPU.bitmap(width / 4, height / 4) else { return nil }
+        let soft = height > 1080 ? 8 : 4         // das Leuchten ist unscharf und braucht keine 4K
+        guard let sharp = draw(text, width, height), let small = GPU.bitmap(width / soft, height / soft) else { return nil }
         small.interpolationQuality = .high
         small.draw(sharp, in: CGRect(x: 0, y: 0, width: small.width, height: small.height))
-        blur(small, radius: max(2, height / 120))
+        blur(small, radius: max(2, height * 4 / soft / 120))
         return small.makeImage().map { (sharp, $0) }
     }
 

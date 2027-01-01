@@ -30,6 +30,52 @@ GEN(f_bubbles) { return cover(fxBubbles(in.uv, u.a.x, u.a.y, ARGS), u.a.w); }
 GEN(f_matrix)  { return cover(fxMatrix(in.uv, u.a.x, u.a.y, ARGS), u.a.w); }
 GEN(f_tunnel)  { return cover(fxTunnel(in.uv, u.a.x, u.a.y, u.a.z, ARGS), u.a.w); }
 
+// Effektpaket aus 2-Loops.metal
+#define LOOP(name) GEN(f_##name) { return cover(fx_##name(in.uv, u.a.x, u.a.y, u.a.z, ARGS), u.a.w); }
+LOOP(triTunnel)
+LOOP(hexTunnel)
+LOOP(starTunnel)
+LOOP(squareTunnel)
+LOOP(wormhole)
+LOOP(spiral)
+LOOP(corridor)
+LOOP(triangles)
+LOOP(honeycomb)
+LOOP(cubes)
+LOOP(moire)
+LOOP(truchet)
+LOOP(checker)
+LOOP(spirograph)
+LOOP(wireframe)
+LOOP(kaleidoscope)
+LOOP(mandala)
+LOOP(plasma)
+LOOP(liquid)
+LOOP(fractal)
+LOOP(flower)
+LOOP(hypno)
+LOOP(lava)
+LOOP(lasers)
+LOOP(spotlights)
+LOOP(disco)
+LOOP(bokeh)
+LOOP(lightning)
+LOOP(aurora)
+LOOP(bars)
+LOOP(rays)
+LOOP(stars)
+LOOP(galaxy)
+LOOP(confetti)
+LOOP(fireworks)
+LOOP(snow)
+LOOP(network)
+LOOP(synthwave)
+LOOP(equalizer)
+LOOP(scope)
+LOOP(glitch)
+LOOP(pixels)
+LOOP(hearts)
+
 #define IN1 V in [[stage_in]], constant U &u [[buffer(0)]], texture2d<float> t0 [[texture(0)]]
 #define IN2 IN1, texture2d<float> t1 [[texture(1)]]
 
@@ -41,7 +87,9 @@ fragment float4 f_media(IN1) {
     return float4(c.rgb, max(c.a, u.a.w));
 }
 fragment float4 f_layer(IN1) {
-    return fxLayer(t0, in.uv, 1.0 / float2(t0.get_width(), t0.get_height()), u.a.y, u.a.z, u.f.x, u.f.y, u.f.z, u.f.w, u.c1.rgb, u.c2.rgb);
+    // Strichbreite gilt für 1080p, damit Neon in 4K gleich aussieht
+    float2 px = max(1.0 / float2(t0.get_width(), t0.get_height()), 1.0 / float2(1920.0, 1080.0));
+    return fxLayer(t0, in.uv, px, u.a.y, u.a.z, u.f.x, u.f.y, u.f.z, u.f.w, u.c1.rgb, u.c2.rgb);
 }
 fragment float4 f_blend(IN2) {
     float4 b = TEX(t0, in.uv);
